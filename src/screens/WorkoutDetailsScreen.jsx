@@ -1,14 +1,23 @@
+import { useState } from "react";
 import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
+import { useAuth } from "../context/AuthContext";
+import { deleteWorkout } from "../lib/workouts";
 
 export default function WorkoutDetailsScreen({ navigation, route }) {
+    const { user } = useAuth();
     const workout = route.params?.workout ?? {
-        id: "1",
+        id: null,
         title: "Workout Details",
         schedule: "No schedule",
         focus: "No notes",
     };
+    const [deleting, setDeleting] = useState(false);
 
     function handleDelete() {
+        if (!workout?.id || !user?.id || deleting) {
+            return;
+        }
+
         Alert.alert(
             "Delete Workout",
             `Are you sure you want to delete "${workout.title}"?`,
@@ -17,8 +26,22 @@ export default function WorkoutDetailsScreen({ navigation, route }) {
                 {
                     text: "Delete",
                     style: "destructive",
-                    onPress: () => {
-                        navigation.goBack();
+                    onPress: async () => {
+                        setDeleting(true);
+                        try {
+                            await deleteWorkout(workout.id, user.id);
+                            navigation.reset({
+                                index: 0,
+                                routes: [{ name: "Workouts" }],
+                            });
+                        } catch (error) {
+                            Alert.alert(
+                                "Delete Failed",
+                                error?.message || "Could not delete workout."
+                            );
+                        } finally {
+                            setDeleting(false);
+                        }
                     },
                 },
             ]
@@ -40,9 +63,11 @@ export default function WorkoutDetailsScreen({ navigation, route }) {
                     <Pressable
                         style={({ pressed }) => [
                             styles.editButton,
-                            pressed && styles.buttonPressed,
+                            deleting && styles.buttonDisabled,
+                            pressed && !deleting && styles.buttonPressed,
                         ]}
                         onPress={() => navigation.navigate("EditWorkout", { workout })}
+                        disabled={deleting}
                     >
                         <Text style={styles.editButtonText}>Edit</Text>
                     </Pressable>
@@ -50,11 +75,15 @@ export default function WorkoutDetailsScreen({ navigation, route }) {
                     <Pressable
                         style={({ pressed }) => [
                             styles.deleteButton,
-                            pressed && styles.buttonPressed,
+                            deleting && styles.buttonDisabled,
+                            pressed && !deleting && styles.buttonPressed,
                         ]}
                         onPress={handleDelete}
+                        disabled={deleting}
                     >
-                        <Text style={styles.deleteButtonText}>Delete</Text>
+                        <Text style={styles.deleteButtonText}>
+                            {deleting ? "Deleting..." : "Delete"}
+                        </Text>
                     </Pressable>
                 </View>
             </View>
@@ -133,6 +162,9 @@ const styles = StyleSheet.create({
         color: "#FCA5A5",
         fontSize: 15,
         fontWeight: "600",
+    },
+    buttonDisabled: {
+        opacity: 0.6,
     },
     buttonPressed: {
         opacity: 0.82,

@@ -1,43 +1,89 @@
-import { useState } from "react";
-import { Alert, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { useEffect, useState } from "react";
+import {
+    Alert,
+    Keyboard,
+    Pressable,
+    ScrollView,
+    StyleSheet,
+    Text,
+    TextInput,
+    View,
+} from "react-native";
+import { useAuth } from "../context/AuthContext";
+import { updateWorkout } from "../lib/workouts";
 
 export default function EditWorkoutScreen({ navigation, route }) {
-    const workout = route.params?.workout ?? {
-        id: "1",
-        title: "",
-        schedule: "",
-        focus: "",
-    };
+    const { user } = useAuth();
+    const workout = route.params?.workout;
 
-    const [title, setTitle] = useState(workout.title ?? "");
-    const [schedule, setSchedule] = useState(workout.schedule ?? "");
-    const [focus, setFocus] = useState(workout.focus ?? "");
+    const [title, setTitle] = useState(workout?.title ?? "");
+    const [schedule, setSchedule] = useState(workout?.schedule ?? "");
+    const [focus, setFocus] = useState(workout?.focus ?? "");
+    const [submitting, setSubmitting] = useState(false);
+    const [keyboardHeight, setKeyboardHeight] = useState(0);
 
-    function handleSaveChanges() {
+    useEffect(() => {
+        const showSub = Keyboard.addListener("keyboardDidShow", (e) => {
+            setKeyboardHeight(e.endCoordinates?.height ?? 0);
+        });
+        const hideSub = Keyboard.addListener("keyboardDidHide", () => {
+            setKeyboardHeight(0);
+        });
+
+        return () => {
+            showSub.remove();
+            hideSub.remove();
+        };
+    }, []);
+
+    async function handleSaveChanges() {
+
         if (!title) {
             Alert.alert("Missing title", "Please enter a workout name first.");
             return;
         }
 
-        const updatedWorkout = {
-            ...workout,
-            title: title,
-            schedule: schedule || "Unscheduled",
-            focus: focus || "General session",
-        };
+        if (!workout?.id || !user?.id) {
+            Alert.alert("Error", "Missing workout or user information.");
+            return;
+        }
 
-        Alert.alert("Changes ready", `Updated: ${updatedWorkout.title}`);
-        navigation.goBack();
+        setSubmitting(true);
+        try {
+            const updated = await updateWorkout(workout.id, user.id, {
+                title,
+                schedule,
+                focus,
+            });
+
+            navigation.replace("WorkoutDetails", { workout: updated });
+        } catch (error) {
+            Alert.alert(
+                "Update Failed",
+                error?.message || "Could not update workout."
+            );
+        } finally {
+            setSubmitting(false);
+        }
     }
 
     return (
-        <View style={styles.container}>
+        <ScrollView
+            style={styles.screen}
+            contentContainerStyle={[
+                styles.container,
+                { paddingBottom: keyboardHeight > 0 ? keyboardHeight + 24 : 32 },
+            ]}
+            keyboardShouldPersistTaps="handled"
+        >
             <Text style={styles.label}>Workout Title</Text>
             <TextInput
                 style={styles.input}
                 value={title}
                 onChangeText={setTitle}
                 placeholder="e.g. Push Day"
+                placeholderTextColor="#94A3B8"
+                editable={!submitting}
             />
 
             <Text style={styles.label}>Date / Time</Text>
@@ -46,6 +92,8 @@ export default function EditWorkoutScreen({ navigation, route }) {
                 value={schedule}
                 onChangeText={setSchedule}
                 placeholder="e.g. Thu · 18:00"
+                placeholderTextColor="#94A3B8"
+                editable={!submitting}
             />
 
             <Text style={styles.label}>Focus / Notes</Text>
@@ -54,16 +102,20 @@ export default function EditWorkoutScreen({ navigation, route }) {
                 value={focus}
                 onChangeText={setFocus}
                 placeholder="Main lifts, sets, notes..."
+                placeholderTextColor="#94A3B8"
                 multiline
+                editable={!submitting}
             />
 
             <View style={styles.actionsRow}>
                 <Pressable
                     style={({ pressed }) => [
                         styles.cancelButton,
-                        pressed && styles.buttonPressed,
+                        submitting && styles.buttonDisabled,
+                        pressed && !submitting && styles.buttonPressed,
                     ]}
                     onPress={() => navigation.goBack()}
+                    disabled={submitting}
                 >
                     <Text style={styles.cancelButtonText}>Cancel</Text>
                 </Pressable>
@@ -71,22 +123,29 @@ export default function EditWorkoutScreen({ navigation, route }) {
                 <Pressable
                     style={({ pressed }) => [
                         styles.saveButton,
-                        pressed && styles.buttonPressed,
+                        submitting && styles.buttonDisabled,
+                        pressed && !submitting && styles.buttonPressed,
                     ]}
                     onPress={handleSaveChanges}
+                    disabled={submitting}
                 >
-                    <Text style={styles.saveButtonText}>Save Changes</Text>
+                    <Text style={styles.saveButtonText}>
+                        {submitting ? "Saving..." : "Save Changes"}
+                    </Text>
                 </Pressable>
             </View>
-        </View>
+        </ScrollView>
     );
 }
 
 const styles = StyleSheet.create({
-    container: {
+    screen: {
         flex: 1,
-        padding: 16,
         backgroundColor: "#181C24",
+    },
+    container: {
+        flexGrow: 1,
+        padding: 16,
     },
     label: {
         fontSize: 13,
@@ -139,6 +198,9 @@ const styles = StyleSheet.create({
         color: "#FFFFFF",
         fontSize: 15,
         fontWeight: "600",
+    },
+    buttonDisabled: {
+        opacity: 0.6,
     },
     buttonPressed: {
         opacity: 0.85,

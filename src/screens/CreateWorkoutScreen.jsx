@@ -1,7 +1,7 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
     Alert,
-    KeyboardAvoidingView,
+    Keyboard,
     Pressable,
     ScrollView,
     StyleSheet,
@@ -20,9 +20,23 @@ export default function CreateWorkoutScreen({ navigation }) {
     const [schedule, setSchedule] = useState("");
     const [focus, setFocus] = useState("");
     const [submitting, setSubmitting] = useState(false);
+    const [keyboardHeight, setKeyboardHeight] = useState(0);
+
+    useEffect(() => {
+        const showSub = Keyboard.addListener("keyboardDidShow", (e) => {
+            setKeyboardHeight(e.endCoordinates?.height ?? 0);
+        });
+        const hideSub = Keyboard.addListener("keyboardDidHide", () => {
+            setKeyboardHeight(0);
+        });
+
+        return () => {
+            showSub.remove();
+            hideSub.remove();
+        };
+    }, []);
 
     async function handleSave() {
-
         if (!title) {
             Alert.alert("Missing title", "Please enter a workout name first.");
             return;
@@ -62,59 +76,61 @@ export default function CreateWorkoutScreen({ navigation }) {
     }
 
     return (
-        <KeyboardAvoidingView style={styles.screen}>
-            <ScrollView
-                contentContainerStyle={styles.container}
-                keyboardShouldPersistTaps="handled"
-            >
-                <Text style={styles.label}>Workout Title</Text>
-                <TextInput
-                    style={styles.input}
-                    placeholder="e.g. Push Day"
-                    placeholderTextColor={COLORS.textMuted}
-                    value={title}
-                    onChangeText={setTitle}
-                    editable={!submitting}
-                />
+        <ScrollView
+            style={styles.screen}
+            contentContainerStyle={[
+                styles.container,
+                { paddingBottom: keyboardHeight > 0 ? keyboardHeight + 24 : 24 },
+            ]}
+            keyboardShouldPersistTaps="handled"
+        >
+            <Text style={styles.label}>Workout Title</Text>
+            <TextInput
+                style={styles.input}
+                placeholder="e.g. Push Day"
+                placeholderTextColor={COLORS.textMuted}
+                value={title}
+                onChangeText={setTitle}
+                editable={!submitting}
+            />
 
-                <Text style={styles.label}>Date / Time</Text>
-                <TextInput
-                    style={styles.input}
-                    placeholder="e.g. Thu · 18:00"
-                    placeholderTextColor={COLORS.textMuted}
-                    value={schedule}
-                    onChangeText={setSchedule}
-                    editable={!submitting}
-                />
+            <Text style={styles.label}>Date / Time</Text>
+            <TextInput
+                style={styles.input}
+                placeholder="e.g. Thu · 18:00"
+                placeholderTextColor={COLORS.textMuted}
+                value={schedule}
+                onChangeText={setSchedule}
+                editable={!submitting}
+            />
 
-                <Text style={styles.label}>Focus / Notes</Text>
-                <TextInput
-                    style={[styles.input, styles.textArea]}
-                    placeholder="Main lifts, sets, notes..."
-                    placeholderTextColor={COLORS.textMuted}
-                    value={focus}
-                    onChangeText={setFocus}
-                    multiline
-                    editable={!submitting}
-                />
+            <Text style={styles.label}>Focus / Notes</Text>
+            <TextInput
+                style={[styles.input, styles.textArea]}
+                placeholder="Main lifts, sets, notes..."
+                placeholderTextColor={COLORS.textMuted}
+                value={focus}
+                onChangeText={setFocus}
+                multiline
+                editable={!submitting}
+            />
 
-                <View style={styles.footer}>
-                    <Pressable
-                        style={({ pressed }) => [
-                            styles.button,
-                            submitting && styles.buttonDisabled,
-                            pressed && !submitting && styles.buttonPressed,
-                        ]}
-                        onPress={handleSave}
-                        disabled={submitting}
-                    >
-                        <Text style={styles.buttonText}>
-                            {submitting ? "Saving..." : "Save Workout"}
-                        </Text>
-                    </Pressable>
-                </View>
-            </ScrollView>
-        </KeyboardAvoidingView>
+            <View style={styles.footer}>
+                <Pressable
+                    style={({ pressed }) => [
+                        styles.button,
+                        submitting && styles.buttonDisabled,
+                        pressed && !submitting && styles.buttonPressed,
+                    ]}
+                    onPress={handleSave}
+                    disabled={submitting}
+                >
+                    <Text style={styles.buttonText}>
+                        {submitting ? "Saving..." : "Save Workout"}
+                    </Text>
+                </Pressable>
+            </View>
+        </ScrollView>
     );
 }
 
