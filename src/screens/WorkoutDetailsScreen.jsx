@@ -35,12 +35,11 @@ export default function WorkoutDetailsScreen({ navigation, route }) {
                                 routes: [{ name: "Workouts" }],
                             });
                         } catch (error) {
+                            setDeleting(false);
                             Alert.alert(
                                 "Delete Failed",
                                 error?.message || "Could not delete workout."
                             );
-                        } finally {
-                            setDeleting(false);
                         }
                     },
                 },
