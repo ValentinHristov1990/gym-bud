@@ -46,11 +46,10 @@ export default function LoginScreen({ navigation }) {
     }
 
     return (
-        <KeyboardAvoidingView style={styles.screen}>
+        <KeyboardAvoidingView behavior="height" style={styles.screen}>
             <ScrollView
                 contentContainerStyle={styles.scrollContent}
                 keyboardShouldPersistTaps="handled"
-                bounces={false}
             >
                 <View style={styles.topHalf}>
                     <Image source={bgImage} style={styles.image} resizeMode="cover" />

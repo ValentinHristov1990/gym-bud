@@ -37,7 +37,9 @@ export default function CreateWorkoutScreen({ navigation }) {
     }, []);
 
     async function handleSave() {
-        if (!title) {
+        const trimmedTitle = title?.trim();
+
+        if (!trimmedTitle) {
             Alert.alert("Missing title", "Please enter a workout name first.");
             return;
         }
@@ -50,7 +52,7 @@ export default function CreateWorkoutScreen({ navigation }) {
         setSubmitting(true);
         try {
             await createWorkout(user.id, {
-                title,
+                title: trimmedTitle,
                 schedule,
                 focus,
             });

@@ -33,6 +33,7 @@ export async function createWorkout(userId, { title, schedule, focus }) {
   const { data, error } = await supabase
     .from("workouts")
     .insert([payload])
+    .select("id, user_id, title, schedule, focus, created_at")
     .single();
 
   if (error) {

@@ -37,8 +37,9 @@ export default function EditWorkoutScreen({ navigation, route }) {
     }, []);
 
     async function handleSaveChanges() {
+        const trimmedTitle = title?.trim();
 
-        if (!title) {
+        if (!trimmedTitle) {
             Alert.alert("Missing title", "Please enter a workout name first.");
             return;
         }
@@ -51,7 +52,7 @@ export default function EditWorkoutScreen({ navigation, route }) {
         setSubmitting(true);
         try {
             const updated = await updateWorkout(workout.id, user.id, {
-                title,
+                title: trimmedTitle,
                 schedule,
                 focus,
             });
