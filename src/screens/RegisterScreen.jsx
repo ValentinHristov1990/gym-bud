@@ -50,16 +50,6 @@ export default function RegisterScreen({ navigation }) {
         } finally {
             setSubmitting(false);
         }
-
-
-
-        // const { error } = await signUp(trimmedEmail, password);
-        // setSubmitting(false);
-
-        // if (error) {
-        //     Alert.alert("Registration Failed", error.message);
-        //     return;
-        // }
     }
 
     return (

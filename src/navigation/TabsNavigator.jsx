@@ -24,7 +24,7 @@ export default function TabsNavigator() {
       />
 
       <Tabs.Screen
-        name="Create"
+        name="CreateWorkout"
         component={CreateWorkoutScreen}
         options={{
           title: "Add Workout",

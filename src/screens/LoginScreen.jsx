@@ -12,6 +12,7 @@ import {
     View,
 } from "react-native";
 import { useAuth } from "../context/AuthContext";
+import { COLORS } from "../theme/theme";
 
 const bgImage = require("../asserts/bg-img.jpg");
 
@@ -36,7 +37,10 @@ export default function LoginScreen({ navigation }) {
                 Alert.alert("Login Failed", error.message);
             }
         } catch (error) {
-            Alert.alert("Login Failed", error.message);
+            Alert.alert(
+                "Login Failed",
+                error?.message || "Unexpected error occurred."
+            );
         } finally {
             setSubmitting(false);
         }
@@ -65,7 +69,7 @@ export default function LoginScreen({ navigation }) {
                             value={email}
                             onChangeText={setEmail}
                             placeholder="Email"
-                            placeholderTextColor="#64748B"
+                            placeholderTextColor={COLORS.textMuted}
                             keyboardType="email-address"
                             autoCapitalize="none"
                             autoCorrect={false}
@@ -76,7 +80,7 @@ export default function LoginScreen({ navigation }) {
                             value={password}
                             onChangeText={setPassword}
                             placeholder="Password"
-                            placeholderTextColor="#64748B"
+                            placeholderTextColor={COLORS.textMuted}
                             secureTextEntry
                         />
 
@@ -108,7 +112,7 @@ export default function LoginScreen({ navigation }) {
 const styles = StyleSheet.create({
     screen: {
         flex: 1,
-        backgroundColor: "#090D16",
+        backgroundColor: COLORS.background,
     },
     scrollContent: {
         flexGrow: 1,
@@ -125,35 +129,35 @@ const styles = StyleSheet.create({
         justifyContent: "center",
         paddingHorizontal: 24,
         paddingVertical: 16,
-        backgroundColor: "#090D16",
+        backgroundColor: COLORS.background,
     },
     card: {
-        backgroundColor: "#111827",
+        backgroundColor: COLORS.surface,
         borderWidth: 1,
-        borderColor: "#1E293B",
+        borderColor: COLORS.border,
         borderRadius: 14,
         padding: 18,
         gap: 10,
     },
     title: {
-        fontSize: 28,
+        fontSize: 34,
         fontWeight: "800",
-        color: "#F8FAFC",
+        color: COLORS.text,
         textAlign: "center",
         marginBottom: 2,
     },
     input: {
-        backgroundColor: "#090D16",
+        backgroundColor: COLORS.background,
         borderWidth: 1,
-        borderColor: "#334155",
+        borderColor: COLORS.border,
         borderRadius: 10,
         paddingHorizontal: 14,
         paddingVertical: 10,
         fontSize: 15,
-        color: "#F8FAFC",
+        color: COLORS.text,
     },
     button: {
-        backgroundColor: "#2563EB",
+        backgroundColor: COLORS.accent,
         paddingVertical: 11,
         borderRadius: 10,
         alignItems: "center",
@@ -163,18 +167,18 @@ const styles = StyleSheet.create({
         opacity: 0.6,
     },
     buttonText: {
-        color: "#FFFFFF",
+        color: COLORS.text,
         fontSize: 15,
         fontWeight: "700",
     },
     switchText: {
         fontSize: 13,
-        color: "#94A3B8",
+        color: COLORS.textMuted,
         textAlign: "center",
         marginTop: 2,
     },
     link: {
-        color: "#F8FAFC",
+        color: COLORS.text,
         fontWeight: "700",
     },
 });

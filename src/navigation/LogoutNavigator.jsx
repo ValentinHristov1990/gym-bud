@@ -37,10 +37,12 @@ export default function LogoutNavigator() {
 
 const styles = StyleSheet.create({
     logoutButton: {
+
         paddingHorizontal: 12,
         paddingVertical: 8,
     },
     logoutText: {
+        fontSize: 16,
         color: "#2563EB",
         fontWeight: "600",
     },
