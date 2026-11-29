@@ -1,119 +1,170 @@
 import { useState } from "react";
 import {
     Alert,
+    KeyboardAvoidingView,
     Pressable,
+    ScrollView,
     StyleSheet,
     Text,
     TextInput,
     View,
 } from "react-native";
+import { useAuth } from "../context/AuthContext";
+import { createWorkout } from "../lib/workouts";
+import { COLORS } from "../theme/theme";
 
-export default function CreateWorkoutScreen() {
+export default function CreateWorkoutScreen({ navigation }) {
+    const { user } = useAuth();
+
     const [title, setTitle] = useState("");
     const [schedule, setSchedule] = useState("");
     const [focus, setFocus] = useState("");
+    const [submitting, setSubmitting] = useState(false);
 
-    function handleSave() {
+    async function handleSave() {
+
         if (!title) {
             Alert.alert("Missing title", "Please enter a workout name first.");
             return;
         }
 
-        const newWorkout = {
-            title,
-            schedule: schedule || "Unscheduled",
-            focus: focus || "General session",
-        };
+        if (!user?.id) {
+            Alert.alert("Error", "You must be signed in to save a workout.");
+            return;
+        }
 
-        Alert.alert(
-            "Workout ready",
-            `${newWorkout.title} (${newWorkout.schedule})`
-        );
+        setSubmitting(true);
+        try {
+            await createWorkout(user.id, {
+                title,
+                schedule,
+                focus,
+            });
 
-        setTitle("");
-        setSchedule("");
-        setFocus("");
+            setTitle("");
+            setSchedule("");
+            setFocus("");
+
+            Alert.alert("Saved", "Workout added to your schedule.", [
+                {
+                    text: "OK",
+                    onPress: () => navigation.navigate("WorkoutsTab"),
+                },
+            ]);
+        } catch (error) {
+            Alert.alert(
+                "Save Failed",
+                error?.message || "Could not save workout."
+            );
+        } finally {
+            setSubmitting(false);
+        }
     }
 
     return (
-        <View style={styles.container}>
-            <Text style={styles.label}>Workout Title</Text>
-            <TextInput
-                style={styles.input}
-                placeholder="e.g. Push Day"
-                placeholderTextColor="#94A3B8"
-                value={title}
-                onChangeText={setTitle}
-            />
-
-            <Text style={styles.label}>Date / Time</Text>
-            <TextInput
-                style={styles.input}
-                placeholder="e.g. Thu · 18:00"
-                placeholderTextColor="#94A3B8"
-                value={schedule}
-                onChangeText={setSchedule}
-            />
-
-            <Text style={styles.label}>Focus / Notes</Text>
-            <TextInput
-                style={[styles.input, styles.textArea]}
-                placeholder="Main lifts, sets, notes..."
-                placeholderTextColor="#94A3B8"
-                value={focus}
-                onChangeText={setFocus}
-                multiline
-            />
-
-            <Pressable
-                style={({ pressed }) => [styles.button, pressed && styles.buttonPressed]}
-                onPress={handleSave}
+        <KeyboardAvoidingView style={styles.screen}>
+            <ScrollView
+                contentContainerStyle={styles.container}
+                keyboardShouldPersistTaps="handled"
             >
-                <Text style={styles.buttonText}>Save Workout</Text>
-            </Pressable>
-        </View>
+                <Text style={styles.label}>Workout Title</Text>
+                <TextInput
+                    style={styles.input}
+                    placeholder="e.g. Push Day"
+                    placeholderTextColor={COLORS.textMuted}
+                    value={title}
+                    onChangeText={setTitle}
+                    editable={!submitting}
+                />
+
+                <Text style={styles.label}>Date / Time</Text>
+                <TextInput
+                    style={styles.input}
+                    placeholder="e.g. Thu · 18:00"
+                    placeholderTextColor={COLORS.textMuted}
+                    value={schedule}
+                    onChangeText={setSchedule}
+                    editable={!submitting}
+                />
+
+                <Text style={styles.label}>Focus / Notes</Text>
+                <TextInput
+                    style={[styles.input, styles.textArea]}
+                    placeholder="Main lifts, sets, notes..."
+                    placeholderTextColor={COLORS.textMuted}
+                    value={focus}
+                    onChangeText={setFocus}
+                    multiline
+                    editable={!submitting}
+                />
+
+                <View style={styles.footer}>
+                    <Pressable
+                        style={({ pressed }) => [
+                            styles.button,
+                            submitting && styles.buttonDisabled,
+                            pressed && !submitting && styles.buttonPressed,
+                        ]}
+                        onPress={handleSave}
+                        disabled={submitting}
+                    >
+                        <Text style={styles.buttonText}>
+                            {submitting ? "Saving..." : "Save Workout"}
+                        </Text>
+                    </Pressable>
+                </View>
+            </ScrollView>
+        </KeyboardAvoidingView>
     );
 }
 
 const styles = StyleSheet.create({
-    container: {
+    screen: {
         flex: 1,
+        backgroundColor: COLORS.background,
+    },
+    container: {
+        flexGrow: 1,
         padding: 16,
-        backgroundColor: "#181C24",
     },
     label: {
         fontSize: 13,
         fontWeight: "600",
-        color: "#CBD5E1",
+        color: COLORS.textSecondary,
         marginBottom: 6,
         marginTop: 10,
     },
     input: {
-        backgroundColor: "#242A36",
+        backgroundColor: COLORS.surface,
         borderWidth: 1,
-        borderColor: "#384152",
+        borderColor: COLORS.border,
         borderRadius: 10,
         paddingHorizontal: 12,
         paddingVertical: 10,
         fontSize: 15,
-        color: "#F8FAFC",
+        color: COLORS.text,
     },
     textArea: {
         minHeight: 84,
         textAlignVertical: "top",
     },
-    button: {
+    footer: {
         marginTop: 20,
-        backgroundColor: "#2563EB",
+    },
+    button: {
+        backgroundColor: COLORS.accent,
         paddingVertical: 13,
         borderRadius: 10,
         alignItems: "center",
+    },
+    buttonDisabled: {
+        opacity: 0.6,
     },
     buttonPressed: {
         opacity: 0.85,
     },
     buttonText: {
-        color: "#FFFFFF",
+        color: COLORS.text,
         fontSize: 15,
         fontWeight: "600",
     },
