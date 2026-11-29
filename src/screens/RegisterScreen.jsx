@@ -3,7 +3,6 @@ import {
     Alert,
     Image,
     KeyboardAvoidingView,
-    Platform,
     Pressable,
     ScrollView,
     StyleSheet,
@@ -11,36 +10,63 @@ import {
     TextInput,
     View,
 } from "react-native";
+import { useAuth } from "../context/AuthContext";
+import { COLORS } from "../theme/theme";
 
 const bgImage = require("../asserts/bg-img.jpg");
 
 export default function RegisterScreen({ navigation }) {
+    const { signUp } = useAuth();
+
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
     const [confirmPassword, setConfirmPassword] = useState("");
+    const [submitting, setSubmitting] = useState(false);
 
-    function handleRegister() {
-        if (!email || !password || !confirmPassword) {
-            Alert.alert("Missing fields", "Please fill in all fields.");
+    async function handleRegister() {
+        const trimmedEmail = email.trim();
+
+        if (!trimmedEmail || !password || !confirmPassword) {
+            Alert.alert("All fields are required.");
+            return;
+        }
+        if (password.length < 6) {
+            Alert.alert("Password must be at least 6 characters long.");
             return;
         }
         if (password !== confirmPassword) {
-            Alert.alert("Mismatch", "Passwords do not match.");
+            Alert.alert("Passwords do not match.");
             return;
         }
-        Alert.alert("Account ready", `Registered ${email}`);
-        navigation.goBack();
+
+        setSubmitting(true);
+        try {
+            const { error } = await signUp(trimmedEmail, password);
+            if (error) {
+                Alert.alert("Registration Failed", error.message);
+            }
+        } catch (error) {
+            Alert.alert("Registration Failed", error?.message || "Unexpected error occurred.");
+        } finally {
+            setSubmitting(false);
+        }
+
+
+
+        // const { error } = await signUp(trimmedEmail, password);
+        // setSubmitting(false);
+
+        // if (error) {
+        //     Alert.alert("Registration Failed", error.message);
+        //     return;
+        // }
     }
 
     return (
-        <KeyboardAvoidingView
-            behavior={Platform.OS === "ios" ? "padding" : "height"}
-            style={styles.screen}
-        >
+        <KeyboardAvoidingView behavior="height" style={styles.screen}>
             <ScrollView
                 contentContainerStyle={styles.scrollContent}
                 keyboardShouldPersistTaps="handled"
-                bounces={false}
             >
                 <View style={styles.topHalf}>
                     <Image source={bgImage} style={styles.image} resizeMode="cover" />
@@ -55,9 +81,10 @@ export default function RegisterScreen({ navigation }) {
                             value={email}
                             onChangeText={setEmail}
                             placeholder="Email"
-                            placeholderTextColor="#64748B"
+                            placeholderTextColor={COLORS.textMuted}
                             keyboardType="email-address"
                             autoCapitalize="none"
+                            autoCorrect={false}
                         />
 
                         <TextInput
@@ -65,7 +92,7 @@ export default function RegisterScreen({ navigation }) {
                             value={password}
                             onChangeText={setPassword}
                             placeholder="Password"
-                            placeholderTextColor="#64748B"
+                            placeholderTextColor={COLORS.textMuted}
                             secureTextEntry
                         />
 
@@ -74,17 +101,27 @@ export default function RegisterScreen({ navigation }) {
                             value={confirmPassword}
                             onChangeText={setConfirmPassword}
                             placeholder="Confirm Password"
-                            placeholderTextColor="#64748B"
+                            placeholderTextColor={COLORS.textMuted}
                             secureTextEntry
                         />
 
-                        <Pressable style={styles.button} onPress={handleRegister}>
-                            <Text style={styles.buttonText}>Create Account</Text>
+                        <Pressable
+                            style={[styles.button, submitting && styles.buttonDisabled]}
+                            onPress={handleRegister}
+                            disabled={submitting}
+                        >
+                            <Text style={styles.buttonText}>
+                                {submitting ? "Creating Account..." : "Create Account"}
+                            </Text>
                         </Pressable>
 
-                        <Pressable onPress={() => navigation.goBack()}>
+                        <Pressable
+                            onPress={() => navigation.goBack()}
+                            disabled={submitting}
+                        >
                             <Text style={styles.switchText}>
-                                Already have an account? <Text style={styles.link}>Log In</Text>
+                                Already have an account?{" "}
+                                <Text style={styles.link}>Log In</Text>
                             </Text>
                         </Pressable>
                     </View>
@@ -97,7 +134,7 @@ export default function RegisterScreen({ navigation }) {
 const styles = StyleSheet.create({
     screen: {
         flex: 1,
-        backgroundColor: "#090D16",
+        backgroundColor: COLORS.background,
     },
     scrollContent: {
         flexGrow: 1,
@@ -114,12 +151,12 @@ const styles = StyleSheet.create({
         justifyContent: "center",
         paddingHorizontal: 24,
         paddingVertical: 16,
-        backgroundColor: "#090D16",
+        backgroundColor: COLORS.background,
     },
     card: {
-        backgroundColor: "#111827",
+        backgroundColor: COLORS.surface,
         borderWidth: 1,
-        borderColor: "#1E293B",
+        borderColor: COLORS.border,
         borderRadius: 14,
         padding: 18,
         gap: 10,
@@ -127,40 +164,43 @@ const styles = StyleSheet.create({
     title: {
         fontSize: 28,
         fontWeight: "800",
-        color: "#F8FAFC",
+        color: COLORS.text,
         textAlign: "center",
         marginBottom: 2,
     },
     input: {
-        backgroundColor: "#090D16",
+        backgroundColor: COLORS.background,
         borderWidth: 1,
-        borderColor: "#334155",
+        borderColor: COLORS.border,
         borderRadius: 10,
         paddingHorizontal: 14,
         paddingVertical: 10,
         fontSize: 15,
-        color: "#F8FAFC",
+        color: COLORS.text,
     },
     button: {
-        backgroundColor: "#2563EB",
+        backgroundColor: COLORS.accent,
         paddingVertical: 11,
         borderRadius: 10,
         alignItems: "center",
         marginTop: 2,
     },
+    buttonDisabled: {
+        opacity: 0.6,
+    },
     buttonText: {
-        color: "#FFFFFF",
+        color: COLORS.text,
         fontSize: 15,
         fontWeight: "700",
     },
     switchText: {
         fontSize: 13,
-        color: "#94A3B8",
+        color: COLORS.textMuted,
         textAlign: "center",
         marginTop: 2,
     },
     link: {
-        color: "#F8FAFC",
+        color: COLORS.text,
         fontWeight: "700",
     },
 });

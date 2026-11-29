@@ -11,19 +11,35 @@ import {
     TextInput,
     View,
 } from "react-native";
+import { useAuth } from "../context/AuthContext";
 
 const bgImage = require("../asserts/bg-img.jpg");
 
 export default function LoginScreen({ navigation }) {
+    const { signIn } = useAuth();
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
+    const [submitting, setSubmitting] = useState(false);
 
-    function handleLogin() {
-        if (!email || !password) {
+    async function handleLogin() {
+        const trimmedEmail = email.trim();
+
+        if (!trimmedEmail || !password) {
             Alert.alert("Missing fields", "Enter your email and password.");
             return;
         }
-        navigation.replace("MainTabs");
+
+        setSubmitting(true);
+        try {
+            const { error } = await signIn(trimmedEmail, password);
+            if (error) {
+                Alert.alert("Login Failed", error.message);
+            }
+        } catch (error) {
+            Alert.alert("Login Failed", error.message);
+        } finally {
+            setSubmitting(false);
+        }
     }
 
     return (
@@ -52,6 +68,7 @@ export default function LoginScreen({ navigation }) {
                             placeholderTextColor="#64748B"
                             keyboardType="email-address"
                             autoCapitalize="none"
+                            autoCorrect={false}
                         />
 
                         <TextInput
@@ -63,11 +80,20 @@ export default function LoginScreen({ navigation }) {
                             secureTextEntry
                         />
 
-                        <Pressable style={styles.button} onPress={handleLogin}>
-                            <Text style={styles.buttonText}>Log In</Text>
+                        <Pressable
+                            style={[styles.button, submitting && styles.buttonDisabled]}
+                            onPress={handleLogin}
+                            disabled={submitting}
+                        >
+                            <Text style={styles.buttonText}>
+                                {submitting ? "Signing In..." : "Log In"}
+                            </Text>
                         </Pressable>
 
-                        <Pressable onPress={() => navigation.navigate("Register")}>
+                        <Pressable
+                            onPress={() => navigation.navigate("Register")}
+                            disabled={submitting}
+                        >
                             <Text style={styles.switchText}>
                                 No account yet? <Text style={styles.link}>Register</Text>
                             </Text>
@@ -132,6 +158,9 @@ const styles = StyleSheet.create({
         borderRadius: 10,
         alignItems: "center",
         marginTop: 2,
+    },
+    buttonDisabled: {
+        opacity: 0.6,
     },
     buttonText: {
         color: "#FFFFFF",
