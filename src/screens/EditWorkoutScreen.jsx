@@ -9,8 +9,10 @@ import {
     TextInput,
     View,
 } from "react-native";
+import DayTimePicker from "../components/DateTimeField";
 import { useAuth } from "../context/AuthContext";
 import { updateWorkout } from "../lib/workouts";
+import { COLORS } from "../theme/theme";
 
 export default function EditWorkoutScreen({ navigation, route }) {
     const { user } = useAuth();
@@ -37,10 +39,33 @@ export default function EditWorkoutScreen({ navigation, route }) {
     }, []);
 
     async function handleSaveChanges() {
-        const trimmedTitle = title?.trim();
+        const trimmedTitle = title.trim();
+        const trimmedSchedule = schedule.trim();
+        const trimmedFocus = focus.trim();
 
         if (!trimmedTitle) {
             Alert.alert("Missing title", "Please enter a workout name first.");
+            return;
+        }
+        if (trimmedTitle.length < 2 || trimmedTitle.length > 60) {
+            Alert.alert(
+                "Invalid title",
+                "Workout title must be between 2 and 60 characters."
+            );
+            return;
+        }
+        if (!trimmedSchedule || !trimmedSchedule.includes("·")) {
+            Alert.alert(
+                "Missing date or time",
+                "Please select both a date and a time for the workout."
+            );
+            return;
+        }
+        if (!trimmedFocus || trimmedFocus.length < 3) {
+            Alert.alert(
+                "Missing focus",
+                "Please enter focus or workout notes (at least 3 characters)."
+            );
             return;
         }
 
@@ -53,8 +78,8 @@ export default function EditWorkoutScreen({ navigation, route }) {
         try {
             const updated = await updateWorkout(workout.id, user.id, {
                 title: trimmedTitle,
-                schedule,
-                focus,
+                schedule: trimmedSchedule,
+                focus: trimmedFocus,
             });
 
             navigation.replace("WorkoutDetails", { workout: updated });
@@ -83,18 +108,15 @@ export default function EditWorkoutScreen({ navigation, route }) {
                 value={title}
                 onChangeText={setTitle}
                 placeholder="e.g. Push Day"
-                placeholderTextColor="#94A3B8"
+                placeholderTextColor={COLORS.textMuted}
                 editable={!submitting}
             />
 
-            <Text style={styles.label}>Date / Time</Text>
-            <TextInput
-                style={styles.input}
+            <Text style={styles.label}>Date & Time</Text>
+            <DayTimePicker
                 value={schedule}
-                onChangeText={setSchedule}
-                placeholder="e.g. Thu · 18:00"
-                placeholderTextColor="#94A3B8"
-                editable={!submitting}
+                onChange={setSchedule}
+                disabled={submitting}
             />
 
             <Text style={styles.label}>Focus / Notes</Text>
@@ -103,7 +125,7 @@ export default function EditWorkoutScreen({ navigation, route }) {
                 value={focus}
                 onChangeText={setFocus}
                 placeholder="Main lifts, sets, notes..."
-                placeholderTextColor="#94A3B8"
+                placeholderTextColor={COLORS.textMuted}
                 multiline
                 editable={!submitting}
             />
@@ -142,7 +164,7 @@ export default function EditWorkoutScreen({ navigation, route }) {
 const styles = StyleSheet.create({
     screen: {
         flex: 1,
-        backgroundColor: "#181C24",
+        backgroundColor: COLORS.background,
     },
     container: {
         flexGrow: 1,
@@ -151,19 +173,19 @@ const styles = StyleSheet.create({
     label: {
         fontSize: 13,
         fontWeight: "600",
-        color: "#CBD5E1",
+        color: COLORS.textSecondary,
         marginBottom: 6,
         marginTop: 10,
     },
     input: {
-        backgroundColor: "#242A36",
+        backgroundColor: COLORS.surface,
         borderWidth: 1,
-        borderColor: "#384152",
+        borderColor: COLORS.border,
         borderRadius: 10,
         paddingHorizontal: 12,
         paddingVertical: 10,
         fontSize: 15,
-        color: "#F8FAFC",
+        color: COLORS.text,
     },
     multilineInput: {
         minHeight: 96,
@@ -176,27 +198,27 @@ const styles = StyleSheet.create({
     },
     cancelButton: {
         flex: 1,
-        backgroundColor: "#2A313E",
+        backgroundColor: COLORS.surface,
         borderWidth: 1,
-        borderColor: "#475569",
+        borderColor: COLORS.border,
         paddingVertical: 13,
         borderRadius: 10,
         alignItems: "center",
     },
     cancelButtonText: {
-        color: "#E2E8F0",
+        color: COLORS.text,
         fontSize: 15,
         fontWeight: "600",
     },
     saveButton: {
         flex: 1,
-        backgroundColor: "#2563EB",
+        backgroundColor: COLORS.accent,
         paddingVertical: 13,
         borderRadius: 10,
         alignItems: "center",
     },
     saveButtonText: {
-        color: "#FFFFFF",
+        color: COLORS.text,
         fontSize: 15,
         fontWeight: "600",
     },

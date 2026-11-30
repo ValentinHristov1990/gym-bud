@@ -9,6 +9,7 @@ import {
     TextInput,
     View,
 } from "react-native";
+import DayTimePicker from "../components/DateTimeField";
 import { useAuth } from "../context/AuthContext";
 import { createWorkout } from "../lib/workouts";
 import { COLORS } from "../theme/theme";
@@ -37,10 +38,33 @@ export default function CreateWorkoutScreen({ navigation }) {
     }, []);
 
     async function handleSave() {
-        const trimmedTitle = title?.trim();
+        const trimmedTitle = title.trim();
+        const trimmedSchedule = schedule.trim();
+        const trimmedFocus = focus.trim();
 
         if (!trimmedTitle) {
             Alert.alert("Missing title", "Please enter a workout name first.");
+            return;
+        }
+        if (trimmedTitle.length < 2 || trimmedTitle.length > 60) {
+            Alert.alert(
+                "Invalid title",
+                "Workout title must be between 2 and 60 characters."
+            );
+            return;
+        }
+        if (!trimmedSchedule || !trimmedSchedule.includes("·")) {
+            Alert.alert(
+                "Missing date or time",
+                "Please select both a date and a time for the workout."
+            );
+            return;
+        }
+        if (!trimmedFocus || trimmedFocus.length < 3) {
+            Alert.alert(
+                "Missing focus",
+                "Please enter focus or workout notes (at least 3 characters)."
+            );
             return;
         }
 
@@ -53,8 +77,8 @@ export default function CreateWorkoutScreen({ navigation }) {
         try {
             await createWorkout(user.id, {
                 title: trimmedTitle,
-                schedule,
-                focus,
+                schedule: trimmedSchedule,
+                focus: trimmedFocus,
             });
 
             setTitle("");
@@ -64,7 +88,10 @@ export default function CreateWorkoutScreen({ navigation }) {
             Alert.alert("Saved", "Workout added to your schedule.", [
                 {
                     text: "OK",
-                    onPress: () => navigation.navigate("WorkoutsTab"),
+                    onPress: () =>
+                        navigation.navigate("WorkoutsTab", {
+                            screen: "Workouts",
+                        }),
                 },
             ]);
         } catch (error) {
@@ -96,14 +123,11 @@ export default function CreateWorkoutScreen({ navigation }) {
                 editable={!submitting}
             />
 
-            <Text style={styles.label}>Date / Time</Text>
-            <TextInput
-                style={styles.input}
-                placeholder="e.g. Thu · 18:00"
-                placeholderTextColor={COLORS.textMuted}
+            <Text style={styles.label}>Date & Time</Text>
+            <DayTimePicker
                 value={schedule}
-                onChangeText={setSchedule}
-                editable={!submitting}
+                onChange={setSchedule}
+                disabled={submitting}
             />
 
             <Text style={styles.label}>Focus / Notes</Text>
