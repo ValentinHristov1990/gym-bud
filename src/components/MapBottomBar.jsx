@@ -3,10 +3,8 @@ import { COLORS } from "../theme/theme";
 
 export default function MapBottomBar({
     hasPin,
-    showUseButton,
     onAdd,
     onNavigate,
-    onUse,
 }) {
     return (
         <View style={styles.bar}>
@@ -31,18 +29,6 @@ export default function MapBottomBar({
                     >
                         <Text style={styles.buttonText}>Navigate</Text>
                     </Pressable>
-
-                    {showUseButton && (
-                        <Pressable
-                            style={({ pressed }) => [
-                                styles.useButton,
-                                pressed && styles.pressed,
-                            ]}
-                            onPress={onUse}
-                        >
-                            <Text style={styles.buttonText}>Use</Text>
-                        </Pressable>
-                    )}
                 </View>
             ) : (
                 <Text style={styles.pickLabel}>Pick location</Text>
@@ -72,29 +58,21 @@ const styles = StyleSheet.create({
         justifyContent: "space-around",
     },
     addButton: {
-        minWidth: 96,
+        minWidth: 110,
         backgroundColor: "#2563EB",
         borderWidth: 1,
         borderColor: "#3B82F6",
-        paddingHorizontal: 14,
+        paddingHorizontal: 16,
         paddingVertical: 9,
         borderRadius: 10,
         alignItems: "center",
     },
     navButton: {
-        minWidth: 96,
+        minWidth: 110,
         backgroundColor: COLORS.surface,
         borderWidth: 1,
         borderColor: COLORS.border,
-        paddingHorizontal: 14,
-        paddingVertical: 9,
-        borderRadius: 10,
-        alignItems: "center",
-    },
-    useButton: {
-        minWidth: 80,
-        backgroundColor: COLORS.accent,
-        paddingHorizontal: 14,
+        paddingHorizontal: 16,
         paddingVertical: 9,
         borderRadius: 10,
         alignItems: "center",

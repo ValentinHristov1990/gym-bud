@@ -1,5 +1,6 @@
 import { useCallback, useState } from "react";
 import {
+    Alert,
     FlatList,
     Pressable,
     StyleSheet,
@@ -8,7 +9,7 @@ import {
 } from "react-native";
 import { useFocusEffect } from "@react-navigation/native";
 import { useAuth } from "../context/AuthContext";
-import { fetchWorkouts } from "../lib/workouts";
+import { fetchWorkouts, updateWorkout } from "../lib/workouts";
 import LoadingScreen from "../components/LoadingScreen";
 import { COLORS } from "../theme/theme";
 
@@ -16,13 +17,15 @@ function WorkoutSeparator() {
     return <View style={styles.separator} />;
 }
 
-export default function WorkoutScreen({ navigation }) {
+export default function WorkoutScreen({ navigation, route }) {
     const { user } = useAuth();
     const userId = user?.id;
+    const pickedLocation = route?.params?.pickedLocation ?? null;
 
     const [workouts, setWorkouts] = useState([]);
     const [loading, setLoading] = useState(true);
     const [refreshing, setRefreshing] = useState(false);
+    const [assigningId, setAssigningId] = useState(null);
     const [errorMessage, setErrorMessage] = useState("");
 
     const loadWorkouts = useCallback(
@@ -60,18 +63,73 @@ export default function WorkoutScreen({ navigation }) {
         }, [loadWorkouts])
     );
 
+    const handleWorkoutPress = useCallback(
+        async (workout) => {
+            if (!pickedLocation) {
+                navigation.navigate("WorkoutDetails", { workout });
+                return;
+            }
+
+            if (!userId || assigningId) return;
+
+            setAssigningId(workout.id);
+            try {
+                await updateWorkout(workout.id, userId, {
+                    title: workout.title,
+                    schedule: workout.schedule,
+                    focus: workout.focus,
+                    location: pickedLocation,
+                });
+
+                navigation.setParams({ pickedLocation: undefined });
+                await loadWorkouts();
+
+                Alert.alert(
+                    "Location Updated",
+                    `Location for "${workout.title}" was updated successfully.`,
+                    [{ text: "OK" }]
+                );
+            } catch (error) {
+                Alert.alert(
+                    "Location Update Failed",
+                    error?.message ||
+                    `Failed to update location for "${workout.title}".`
+                );
+            } finally {
+                setAssigningId(null);
+            }
+        },
+        [assigningId, loadWorkouts, navigation, pickedLocation, userId]
+    );
+
     const renderWorkout = useCallback(
-        ({ item: workout }) => (
-            <Pressable
-                style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}
-                onPress={() => navigation.navigate("WorkoutDetails", { workout })}
-            >
-                <Text style={styles.cardTitle}>{workout.title}</Text>
-                <Text style={styles.cardMeta}>{workout.schedule}</Text>
-                <Text style={styles.cardFocus}>{workout.focus}</Text>
-            </Pressable>
-        ),
-        [navigation]
+        ({ item: workout }) => {
+            const isAssigning = assigningId === workout.id;
+
+            return (
+                <Pressable
+                    style={({ pressed }) => [
+                        styles.card,
+                        pickedLocation && styles.cardSelectable,
+                        pressed && styles.cardPressed,
+                    ]}
+                    onPress={() => handleWorkoutPress(workout)}
+                    disabled={Boolean(assigningId)}
+                >
+                    <Text style={styles.cardTitle}>{workout.title}</Text>
+                    <Text style={styles.cardMeta}>{workout.schedule}</Text>
+                    <Text style={styles.cardFocus}>{workout.focus}</Text>
+                    {pickedLocation ? (
+                        <Text style={styles.assignHint}>
+                            {isAssigning
+                                ? "Updating location..."
+                                : "Tap to set picked location"}
+                        </Text>
+                    ) : null}
+                </Pressable>
+            );
+        },
+        [assigningId, handleWorkoutPress, pickedLocation]
     );
 
     if (loading && workouts.length === 0) {
@@ -92,10 +150,29 @@ export default function WorkoutScreen({ navigation }) {
             colors={[COLORS.accent]}
             ListHeaderComponent={
                 <View>
-                    <View style={{ alignItems: "center", marginTop: 4, }}>
+                    <View style={{ alignItems: "center", marginTop: 4 }}>
                         <Text style={styles.brand}>GymBud</Text>
                         <Text style={styles.heading}>Upcoming Workouts</Text>
                     </View>
+
+                    {pickedLocation ? (
+                        <View style={styles.banner}>
+                            <Text style={styles.bannerText}>
+                                Select a workout for pin:{" "}
+                                {pickedLocation.latitude.toFixed(5)},{" "}
+                                {pickedLocation.longitude.toFixed(5)}
+                            </Text>
+                            <Pressable
+                                onPress={() =>
+                                    navigation.setParams({
+                                        pickedLocation: undefined,
+                                    })
+                                }
+                            >
+                                <Text style={styles.bannerCancel}>Cancel</Text>
+                            </Pressable>
+                        </View>
+                    ) : null}
 
                     {errorMessage ? (
                         <View style={styles.errorBox}>
@@ -117,7 +194,9 @@ export default function WorkoutScreen({ navigation }) {
                             No{" "}
                             <Text
                                 style={styles.emptyLink}
-                                onPress={() => navigation.navigate("CreateWorkout")}
+                                onPress={() =>
+                                    navigation.navigate("CreateWorkout")
+                                }
                             >
                                 workouts
                             </Text>{" "}
@@ -150,6 +229,30 @@ const styles = StyleSheet.create({
         marginTop: 2,
         marginBottom: 14,
     },
+    banner: {
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "space-between",
+        backgroundColor: COLORS.surface,
+        borderWidth: 1,
+        borderColor: COLORS.accent,
+        borderRadius: 10,
+        paddingHorizontal: 12,
+        paddingVertical: 10,
+        marginBottom: 12,
+        gap: 10,
+    },
+    bannerText: {
+        flex: 1,
+        fontSize: 13,
+        color: COLORS.text,
+        fontWeight: "500",
+    },
+    bannerCancel: {
+        fontSize: 13,
+        color: COLORS.accent,
+        fontWeight: "600",
+    },
     separator: {
         height: 10,
     },
@@ -159,6 +262,9 @@ const styles = StyleSheet.create({
         padding: 14,
         borderWidth: 1,
         borderColor: COLORS.border,
+    },
+    cardSelectable: {
+        borderColor: COLORS.accent,
     },
     cardPressed: {
         opacity: 0.82,
@@ -178,6 +284,12 @@ const styles = StyleSheet.create({
         fontSize: 13,
         color: COLORS.textMuted,
         marginTop: 4,
+    },
+    assignHint: {
+        fontSize: 12,
+        color: COLORS.accent,
+        fontWeight: "600",
+        marginTop: 8,
     },
     errorBox: {
         backgroundColor: COLORS.surface,

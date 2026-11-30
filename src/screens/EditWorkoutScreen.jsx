@@ -10,19 +10,76 @@ import {
     View,
 } from "react-native";
 import DayTimePicker from "../components/DateTimeField";
+import LocationField from "../components/LocationField";
 import { useAuth } from "../context/AuthContext";
 import { updateWorkout } from "../lib/workouts";
 import { COLORS } from "../theme/theme";
 
+function normalizeLocation(loc) {
+    if (
+        !loc ||
+        typeof loc.latitude !== "number" ||
+        typeof loc.longitude !== "number"
+    ) {
+        return null;
+    }
+    const trimmedName = typeof loc.name === "string" ? loc.name.trim() : "";
+    return {
+        latitude: loc.latitude,
+        longitude: loc.longitude,
+        ...(trimmedName ? { name: trimmedName } : {}),
+    };
+}
+
 export default function EditWorkoutScreen({ navigation, route }) {
     const { user } = useAuth();
-    const workout = route.params?.workout;
+    const incomingWorkout = route.params?.workout;
 
-    const [title, setTitle] = useState(workout?.title ?? "");
-    const [schedule, setSchedule] = useState(workout?.schedule ?? "");
-    const [focus, setFocus] = useState(workout?.focus ?? "");
+    const [workoutData, setWorkoutData] = useState(incomingWorkout ?? null);
+    const [title, setTitle] = useState(
+        route.params?.draftTitle ?? incomingWorkout?.title ?? ""
+    );
+    const [schedule, setSchedule] = useState(
+        route.params?.draftSchedule ?? incomingWorkout?.schedule ?? ""
+    );
+    const [focus, setFocus] = useState(
+        route.params?.draftFocus ?? incomingWorkout?.focus ?? ""
+    );
+    const [location, setLocation] = useState(
+        route.params?.pickedLocation ?? incomingWorkout?.location ?? null
+    );
     const [submitting, setSubmitting] = useState(false);
     const [keyboardHeight, setKeyboardHeight] = useState(0);
+
+    useEffect(() => {
+        if (route.params?.workout) {
+            setWorkoutData(route.params.workout);
+            setTitle(route.params.workout.title ?? "");
+            setSchedule(route.params.workout.schedule ?? "");
+            setFocus(route.params.workout.focus ?? "");
+            setLocation(route.params.workout.location ?? null);
+        }
+    }, [route.params?.workout]);
+
+    useEffect(() => {
+        if (route.params?.draftTitle !== undefined) {
+            setTitle(route.params.draftTitle);
+        }
+        if (route.params?.draftSchedule !== undefined) {
+            setSchedule(route.params.draftSchedule);
+        }
+        if (route.params?.draftFocus !== undefined) {
+            setFocus(route.params.draftFocus);
+        }
+        if (route.params?.pickedLocation) {
+            setLocation(route.params.pickedLocation);
+        }
+    }, [
+        route.params?.draftTitle,
+        route.params?.draftSchedule,
+        route.params?.draftFocus,
+        route.params?.pickedLocation,
+    ]);
 
     useEffect(() => {
         const showSub = Keyboard.addListener("keyboardDidShow", (e) => {
@@ -38,9 +95,10 @@ export default function EditWorkoutScreen({ navigation, route }) {
         };
     }, []);
 
+    const workoutId = workoutData?.id ?? route.params?.workoutId;
+
     async function handleSaveChanges() {
         const trimmedTitle = title.trim();
-        const trimmedSchedule = schedule.trim();
         const trimmedFocus = focus.trim();
 
         if (!trimmedTitle) {
@@ -54,7 +112,7 @@ export default function EditWorkoutScreen({ navigation, route }) {
             );
             return;
         }
-        if (!trimmedSchedule || !trimmedSchedule.includes("·")) {
+        if (!schedule) {
             Alert.alert(
                 "Missing date or time",
                 "Please select both a date and a time for the workout."
@@ -69,20 +127,36 @@ export default function EditWorkoutScreen({ navigation, route }) {
             return;
         }
 
-        if (!workout?.id || !user?.id) {
+        if (!workoutId || !user?.id) {
             Alert.alert("Error", "Missing workout or user information.");
             return;
         }
 
         setSubmitting(true);
         try {
-            const updated = await updateWorkout(workout.id, user.id, {
+            const cleanedLocation = normalizeLocation(location);
+            const updated = await updateWorkout(workoutId, user.id, {
                 title: trimmedTitle,
-                schedule: trimmedSchedule,
+                schedule,
                 focus: trimmedFocus,
+                location: cleanedLocation,
             });
 
-            navigation.replace("WorkoutDetails", { workout: updated });
+            const savedWorkout = {
+                ...workoutData,
+                ...updated,
+                location: updated?.location ?? cleanedLocation,
+            };
+
+            Alert.alert("Saved", "Workout changes saved.", [
+                {
+                    text: "OK",
+                    onPress: () =>
+                        navigation.navigate("WorkoutDetails", {
+                            workout: savedWorkout,
+                        }),
+                },
+            ]);
         } catch (error) {
             Alert.alert(
                 "Update Failed",
@@ -128,6 +202,24 @@ export default function EditWorkoutScreen({ navigation, route }) {
                 placeholderTextColor={COLORS.textMuted}
                 multiline
                 editable={!submitting}
+            />
+
+            <Text style={styles.label}>Location</Text>
+            <LocationField
+                location={location}
+                onChangeLocation={setLocation}
+                disabled={submitting}
+                onPressPick={() =>
+                    navigation.navigate("MapTab", {
+                        mode: "pickForEdit",
+                        workoutId,
+                        returnParent: "WorkoutsTab",
+                        targetWorkoutScreen: "EditWorkout",
+                        draftTitle: title,
+                        draftSchedule: schedule,
+                        draftFocus: focus,
+                    })
+                }
             />
 
             <View style={styles.actionsRow}>

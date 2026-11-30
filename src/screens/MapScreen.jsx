@@ -1,5 +1,6 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
+import { useFocusEffect } from "@react-navigation/native";
 import MapView, { Marker } from "react-native-maps";
 import MapBottomBar from "../components/MapBottomBar";
 import NavigationAppModal from "../components/NavigationAppModal";
@@ -13,8 +14,17 @@ import {
 
 export default function MapScreen({ navigation, route }) {
     const mapRef = useRef(null);
-    const onSelectLocation = route?.params?.onSelectLocation;
-    const onAddToSchedule = route?.params?.onAddToSchedule;
+
+    const mode = route?.params?.mode ?? "schedule";
+    const workoutId = route?.params?.workoutId;
+    const returnParent = route?.params?.returnParent;
+    const targetWorkoutScreen =
+        route?.params?.targetWorkoutScreen ?? "EditWorkout";
+    const workoutsListScreen = route?.params?.workoutsListScreen ?? "WorkoutsTab";
+
+    const draftTitle = route?.params?.draftTitle;
+    const draftSchedule = route?.params?.draftSchedule;
+    const draftFocus = route?.params?.draftFocus;
 
     const { userLocation, locationDenied } = useUserLocation(mapRef);
     const [pickedLocation, setPickedLocation] = useState(null);
@@ -24,6 +34,34 @@ export default function MapScreen({ navigation, route }) {
         setNavModalVisible(false);
         setPickedLocation(null);
     }
+
+    useFocusEffect(
+        useCallback(() => {
+            if (
+                !route?.params?.mode &&
+                (route?.params?.workoutId ||
+                    route?.params?.draftTitle !== undefined ||
+                    route?.params?.draftSchedule !== undefined ||
+                    route?.params?.draftFocus !== undefined)
+            ) {
+                navigation.setParams({
+                    mode: "schedule",
+                    workoutId: undefined,
+                    returnParent: undefined,
+                    draftTitle: undefined,
+                    draftSchedule: undefined,
+                    draftFocus: undefined,
+                });
+            }
+        }, [
+            navigation,
+            route?.params?.mode,
+            route?.params?.workoutId,
+            route?.params?.draftTitle,
+            route?.params?.draftSchedule,
+            route?.params?.draftFocus,
+        ])
+    );
 
     useLayoutEffect(() => {
         navigation.setOptions({
@@ -54,29 +92,52 @@ export default function MapScreen({ navigation, route }) {
         }
 
         setPickedLocation({
-            name: "Selected location",
+            name: "",
             latitude,
             longitude,
         });
     }
 
-    function handleAddToSchedule() {
+    function handleAdd() {
         if (!pickedLocation) return;
 
-        if (typeof onAddToSchedule === "function") {
-            onAddToSchedule(pickedLocation);
+        if (mode === "pickForCreate") {
+            if (returnParent) {
+                navigation.navigate(returnParent, {
+                    screen: "CreateWorkout",
+                    params: { pickedLocation },
+                });
+                return;
+            }
+            navigation.navigate("CreateWorkout", { pickedLocation });
             return;
         }
 
-        navigation.navigate("CreateWorkout", { location: pickedLocation });
-    }
+        if (mode === "pickForEdit" && workoutId) {
+            const editParams = {
+                workoutId,
+                pickedLocation,
+                ...(draftTitle !== undefined ? { draftTitle } : {}),
+                ...(draftSchedule !== undefined ? { draftSchedule } : {}),
+                ...(draftFocus !== undefined ? { draftFocus } : {}),
+            };
 
-    function handleUseLocation() {
-        if (!pickedLocation) return;
-        if (typeof onSelectLocation === "function") {
-            onSelectLocation(pickedLocation);
+            if (returnParent) {
+                navigation.navigate(returnParent, {
+                    screen: targetWorkoutScreen,
+                    params: editParams,
+                });
+                return;
+            }
+
+            navigation.navigate(targetWorkoutScreen, editParams);
+            return;
         }
-        navigation.goBack();
+
+        navigation.navigate(workoutsListScreen, {
+            screen: "Workouts",
+            params: { pickedLocation },
+        });
     }
 
     function handleOpenGoogleMaps() {
@@ -108,17 +169,15 @@ export default function MapScreen({ navigation, route }) {
                             latitude: pickedLocation.latitude,
                             longitude: pickedLocation.longitude,
                         }}
-                        title={pickedLocation.name}
+                        title={pickedLocation.name || "Selected location"}
                     />
                 )}
             </MapView>
 
             <MapBottomBar
                 hasPin={Boolean(pickedLocation)}
-                showUseButton={typeof onSelectLocation === "function"}
-                onAdd={handleAddToSchedule}
+                onAdd={handleAdd}
                 onNavigate={() => setNavModalVisible(true)}
-                onUse={handleUseLocation}
             />
 
             <NavigationAppModal

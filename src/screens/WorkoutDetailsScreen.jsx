@@ -10,6 +10,7 @@ export default function WorkoutDetailsScreen({ navigation, route }) {
         title: "Workout Details",
         schedule: "No schedule",
         focus: "No notes",
+        location: null,
     };
     const [deleting, setDeleting] = useState(false);
 
@@ -47,6 +48,14 @@ export default function WorkoutDetailsScreen({ navigation, route }) {
         );
     }
 
+    const hasLocation =
+        typeof workout?.location?.latitude === "number" &&
+        typeof workout?.location?.longitude === "number";
+    const locationName =
+        typeof workout?.location?.name === "string"
+            ? workout.location.name.trim()
+            : "";
+
     return (
         <View style={styles.container}>
             <View style={styles.card}>
@@ -58,6 +67,26 @@ export default function WorkoutDetailsScreen({ navigation, route }) {
                 <Text style={styles.label}>Focus / Notes</Text>
                 <Text style={styles.body}>{workout.focus}</Text>
 
+                <View style={styles.divider} />
+
+                <Text style={styles.label}>Location</Text>
+                {hasLocation ? (
+                    <View style={styles.locationBox}>
+                        <Text style={styles.body}>
+                            {locationName ||
+                                `${workout.location.latitude.toFixed(5)}, ${workout.location.longitude.toFixed(5)}`}
+                        </Text>
+                        {locationName ? (
+                            <Text style={styles.subMeta}>
+                                {workout.location.latitude.toFixed(5)},{" "}
+                                {workout.location.longitude.toFixed(5)}
+                            </Text>
+                        ) : null}
+                    </View>
+                ) : (
+                    <Text style={styles.body}>No location attached</Text>
+                )}
+
                 <View style={styles.actionsRow}>
                     <Pressable
                         style={({ pressed }) => [
@@ -65,7 +94,9 @@ export default function WorkoutDetailsScreen({ navigation, route }) {
                             deleting && styles.buttonDisabled,
                             pressed && !deleting && styles.buttonPressed,
                         ]}
-                        onPress={() => navigation.navigate("EditWorkout", { workout })}
+                        onPress={() =>
+                            navigation.navigate("EditWorkout", { workout })
+                        }
                         disabled={deleting}
                     >
                         <Text style={styles.editButtonText}>Edit</Text>
@@ -130,6 +161,13 @@ const styles = StyleSheet.create({
         fontSize: 15,
         color: "#E2E8F0",
         lineHeight: 22,
+    },
+    locationBox: {
+        gap: 2,
+    },
+    subMeta: {
+        fontSize: 12,
+        color: "#94A3B8",
     },
     actionsRow: {
         flexDirection: "row",

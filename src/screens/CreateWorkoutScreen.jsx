@@ -10,18 +10,44 @@ import {
     View,
 } from "react-native";
 import DayTimePicker from "../components/DateTimeField";
+import LocationField from "../components/LocationField";
 import { useAuth } from "../context/AuthContext";
 import { createWorkout } from "../lib/workouts";
 import { COLORS } from "../theme/theme";
 
-export default function CreateWorkoutScreen({ navigation }) {
+function normalizeLocation(loc) {
+    if (
+        !loc ||
+        typeof loc.latitude !== "number" ||
+        typeof loc.longitude !== "number"
+    ) {
+        return null;
+    }
+    const trimmedName = typeof loc.name === "string" ? loc.name.trim() : "";
+    return {
+        latitude: loc.latitude,
+        longitude: loc.longitude,
+        ...(trimmedName ? { name: trimmedName } : {}),
+    };
+}
+
+export default function CreateWorkoutScreen({ navigation, route }) {
     const { user } = useAuth();
 
     const [title, setTitle] = useState("");
     const [schedule, setSchedule] = useState("");
     const [focus, setFocus] = useState("");
+    const [location, setLocation] = useState(
+        route?.params?.pickedLocation ?? null
+    );
     const [submitting, setSubmitting] = useState(false);
     const [keyboardHeight, setKeyboardHeight] = useState(0);
+
+    useEffect(() => {
+        if (route?.params?.pickedLocation) {
+            setLocation(route.params.pickedLocation);
+        }
+    }, [route?.params?.pickedLocation]);
 
     useEffect(() => {
         const showSub = Keyboard.addListener("keyboardDidShow", (e) => {
@@ -39,7 +65,6 @@ export default function CreateWorkoutScreen({ navigation }) {
 
     async function handleSave() {
         const trimmedTitle = title.trim();
-        const trimmedSchedule = schedule.trim();
         const trimmedFocus = focus.trim();
 
         if (!trimmedTitle) {
@@ -53,7 +78,7 @@ export default function CreateWorkoutScreen({ navigation }) {
             );
             return;
         }
-        if (!trimmedSchedule || !trimmedSchedule.includes("·")) {
+        if (!schedule) {
             Alert.alert(
                 "Missing date or time",
                 "Please select both a date and a time for the workout."
@@ -77,13 +102,15 @@ export default function CreateWorkoutScreen({ navigation }) {
         try {
             await createWorkout(user.id, {
                 title: trimmedTitle,
-                schedule: trimmedSchedule,
+                schedule,
                 focus: trimmedFocus,
+                location: normalizeLocation(location),
             });
 
             setTitle("");
             setSchedule("");
             setFocus("");
+            setLocation(null);
 
             Alert.alert("Saved", "Workout added to your schedule.", [
                 {
@@ -139,6 +166,18 @@ export default function CreateWorkoutScreen({ navigation }) {
                 onChangeText={setFocus}
                 multiline
                 editable={!submitting}
+            />
+
+            <Text style={styles.label}>Location</Text>
+            <LocationField
+                location={location}
+                onChangeLocation={setLocation}
+                disabled={submitting}
+                onPressPick={() =>
+                    navigation.navigate("MapTab", {
+                        mode: "pickForCreate",
+                    })
+                }
             />
 
             <View style={styles.footer}>
