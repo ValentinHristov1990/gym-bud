@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import {
     Alert,
-    Keyboard,
     Pressable,
     ScrollView,
     StyleSheet,
@@ -12,27 +11,17 @@ import {
 import DayTimePicker from "../components/DateTimeField";
 import LocationField from "../components/LocationField";
 import { useAuth } from "../context/AuthContext";
+import { useKeyboardHeight } from "../hooks/useKeyboardHeight";
 import { createWorkout } from "../lib/workouts";
 import { COLORS } from "../theme/theme";
-
-function normalizeLocation(loc) {
-    if (
-        !loc ||
-        typeof loc.latitude !== "number" ||
-        typeof loc.longitude !== "number"
-    ) {
-        return null;
-    }
-    const trimmedName = typeof loc.name === "string" ? loc.name.trim() : "";
-    return {
-        latitude: loc.latitude,
-        longitude: loc.longitude,
-        ...(trimmedName ? { name: trimmedName } : {}),
-    };
-}
+import {
+    normalizeLocation,
+    validateWorkoutFields,
+} from "../utils/workoutForm";
 
 export default function CreateWorkoutScreen({ navigation, route }) {
     const { user } = useAuth();
+    const keyboardHeight = useKeyboardHeight();
 
     const [title, setTitle] = useState("");
     const [schedule, setSchedule] = useState("");
@@ -41,7 +30,6 @@ export default function CreateWorkoutScreen({ navigation, route }) {
         route?.params?.pickedLocation ?? null
     );
     const [submitting, setSubmitting] = useState(false);
-    const [keyboardHeight, setKeyboardHeight] = useState(0);
 
     useEffect(() => {
         if (route?.params?.pickedLocation) {
@@ -49,47 +37,10 @@ export default function CreateWorkoutScreen({ navigation, route }) {
         }
     }, [route?.params?.pickedLocation]);
 
-    useEffect(() => {
-        const showSub = Keyboard.addListener("keyboardDidShow", (e) => {
-            setKeyboardHeight(e.endCoordinates?.height ?? 0);
-        });
-        const hideSub = Keyboard.addListener("keyboardDidHide", () => {
-            setKeyboardHeight(0);
-        });
-
-        return () => {
-            showSub.remove();
-            hideSub.remove();
-        };
-    }, []);
-
     async function handleSave() {
-        const trimmedTitle = title.trim();
-        const trimmedFocus = focus.trim();
-
-        if (!trimmedTitle) {
-            Alert.alert("Missing title", "Please enter a workout name first.");
-            return;
-        }
-        if (trimmedTitle.length < 2 || trimmedTitle.length > 60) {
-            Alert.alert(
-                "Invalid title",
-                "Workout title must be between 2 and 60 characters."
-            );
-            return;
-        }
-        if (!schedule) {
-            Alert.alert(
-                "Missing date or time",
-                "Please select both a date and a time for the workout."
-            );
-            return;
-        }
-        if (!trimmedFocus || trimmedFocus.length < 3) {
-            Alert.alert(
-                "Missing focus",
-                "Please enter focus or workout notes (at least 3 characters)."
-            );
+        const validation = validateWorkoutFields({ title, schedule, focus });
+        if (!validation.valid) {
+            Alert.alert(validation.alertTitle, validation.alertMessage);
             return;
         }
 
@@ -101,9 +52,9 @@ export default function CreateWorkoutScreen({ navigation, route }) {
         setSubmitting(true);
         try {
             await createWorkout(user.id, {
-                title: trimmedTitle,
+                title: validation.trimmedTitle,
                 schedule,
-                focus: trimmedFocus,
+                focus: validation.trimmedFocus,
                 location: normalizeLocation(location),
             });
 

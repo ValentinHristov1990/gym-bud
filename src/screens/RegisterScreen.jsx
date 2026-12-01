@@ -1,19 +1,15 @@
 import { useState } from "react";
 import {
     Alert,
-    Image,
-    KeyboardAvoidingView,
     Pressable,
-    ScrollView,
     StyleSheet,
     Text,
     TextInput,
     View,
 } from "react-native";
+import AuthScreenLayout from "../components/AuthScreenLayout";
 import { useAuth } from "../context/AuthContext";
 import { COLORS } from "../theme/theme";
-
-const bgImage = require("../asserts/bg-img.jpg");
 
 export default function RegisterScreen({ navigation }) {
     const { signUp } = useAuth();
@@ -27,15 +23,21 @@ export default function RegisterScreen({ navigation }) {
         const trimmedEmail = email.trim();
 
         if (!trimmedEmail || !password || !confirmPassword) {
-            Alert.alert("All fields are required.");
+            Alert.alert("Missing fields", "All fields are required.");
             return;
         }
         if (password.length < 6) {
-            Alert.alert("Password must be at least 6 characters long.");
+            Alert.alert(
+                "Invalid password",
+                "Password must be at least 6 characters long."
+            );
             return;
         }
         if (password !== confirmPassword) {
-            Alert.alert("Passwords do not match.");
+            Alert.alert(
+                "Password mismatch",
+                "Passwords do not match."
+            );
             return;
         }
 
@@ -46,103 +48,74 @@ export default function RegisterScreen({ navigation }) {
                 Alert.alert("Registration Failed", error.message);
             }
         } catch (error) {
-            Alert.alert("Registration Failed", error?.message || "Unexpected error occurred.");
+            Alert.alert(
+                "Registration Failed",
+                error?.message || "Unexpected error occurred."
+            );
         } finally {
             setSubmitting(false);
         }
     }
 
     return (
-        <KeyboardAvoidingView behavior="height" style={styles.screen}>
-            <ScrollView
-                contentContainerStyle={styles.scrollContent}
-                keyboardShouldPersistTaps="handled"
-            >
-                <View style={styles.topHalf}>
-                    <Image source={bgImage} style={styles.image} resizeMode="cover" />
-                </View>
+        <AuthScreenLayout>
+            <View style={styles.card}>
+                <Text style={styles.title}>GymBud</Text>
 
-                <View style={styles.bottomHalf}>
-                    <View style={styles.card}>
-                        <Text style={styles.title}>GymBud</Text>
+                <TextInput
+                    style={styles.input}
+                    value={email}
+                    onChangeText={setEmail}
+                    placeholder="Email"
+                    placeholderTextColor={COLORS.textMuted}
+                    keyboardType="email-address"
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                />
 
-                        <TextInput
-                            style={styles.input}
-                            value={email}
-                            onChangeText={setEmail}
-                            placeholder="Email"
-                            placeholderTextColor={COLORS.textMuted}
-                            keyboardType="email-address"
-                            autoCapitalize="none"
-                            autoCorrect={false}
-                        />
+                <TextInput
+                    style={styles.input}
+                    value={password}
+                    onChangeText={setPassword}
+                    placeholder="Password"
+                    placeholderTextColor={COLORS.textMuted}
+                    secureTextEntry
+                />
 
-                        <TextInput
-                            style={styles.input}
-                            value={password}
-                            onChangeText={setPassword}
-                            placeholder="Password"
-                            placeholderTextColor={COLORS.textMuted}
-                            secureTextEntry
-                        />
+                <TextInput
+                    style={styles.input}
+                    value={confirmPassword}
+                    onChangeText={setConfirmPassword}
+                    placeholder="Confirm Password"
+                    placeholderTextColor={COLORS.textMuted}
+                    secureTextEntry
+                />
 
-                        <TextInput
-                            style={styles.input}
-                            value={confirmPassword}
-                            onChangeText={setConfirmPassword}
-                            placeholder="Confirm Password"
-                            placeholderTextColor={COLORS.textMuted}
-                            secureTextEntry
-                        />
+                <Pressable
+                    style={[styles.button, submitting && styles.buttonDisabled]}
+                    onPress={handleRegister}
+                    disabled={submitting}
+                >
+                    <Text style={styles.buttonText}>
+                        {submitting ? "Creating Account..." : "Create Account"}
+                    </Text>
+                </Pressable>
 
-                        <Pressable
-                            style={[styles.button, submitting && styles.buttonDisabled]}
-                            onPress={handleRegister}
-                            disabled={submitting}
-                        >
-                            <Text style={styles.buttonText}>
-                                {submitting ? "Creating Account..." : "Create Account"}
-                            </Text>
-                        </Pressable>
-
-                        <Pressable
-                            onPress={() => navigation.goBack()}
-                            disabled={submitting}
-                        >
-                            <Text style={styles.switchText}>
-                                Already have an account?{" "}
-                                <Text style={styles.link}>Log In</Text>
-                            </Text>
-                        </Pressable>
-                    </View>
-                </View>
-            </ScrollView>
-        </KeyboardAvoidingView>
+                <Pressable
+                    onPress={() => navigation.goBack()}
+                    disabled={submitting}
+                >
+                    <Text style={styles.switchText}>
+                        Already have an account?{" "}
+                        <Text style={styles.link}>Log In</Text>
+                    </Text>
+                </Pressable>
+            </View>
+        </AuthScreenLayout>
     );
 }
 
 const styles = StyleSheet.create({
-    screen: {
-        flex: 1,
-        backgroundColor: COLORS.background,
-    },
-    scrollContent: {
-        flexGrow: 1,
-    },
-    topHalf: {
-        minHeight: 220,
-        flex: 1,
-    },
-    image: {
-        width: "100%",
-        height: "100%",
-    },
-    bottomHalf: {
-        justifyContent: "center",
-        paddingHorizontal: 24,
-        paddingVertical: 16,
-        backgroundColor: COLORS.background,
-    },
     card: {
         backgroundColor: COLORS.surface,
         borderWidth: 1,
