@@ -5,7 +5,7 @@ import {
     useRef,
     useState,
 } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { BackHandler, Pressable, StyleSheet, Text, View } from "react-native";
 import { useFocusEffect } from "@react-navigation/native";
 import MapView, { Marker } from "react-native-maps";
 import MapBottomBar from "../components/MapBottomBar";
@@ -24,7 +24,8 @@ export default function MapScreen({ navigation, route }) {
 
     const mode = route?.params?.mode ?? "schedule";
     const workoutId = route?.params?.workoutId;
-    const returnParent = route?.params?.returnParent;
+    const workout = route?.params?.workout;
+    const returnParent = route?.params?.returnParent ?? "WorkoutsTab";
     const targetWorkoutScreen =
         route?.params?.targetWorkoutScreen ?? "EditWorkout";
     const workoutsListScreen = route?.params?.workoutsListScreen ?? "WorkoutsTab";
@@ -52,8 +53,48 @@ export default function MapScreen({ navigation, route }) {
         setPickedLocation(null);
     }
 
+    const goBackToEdit = useCallback(() => {
+        if (!workoutId) return false;
+
+        const editParams = {
+            workoutId,
+            ...(workout ? { workout } : {}),
+            ...(draftTitle !== undefined ? { draftTitle } : {}),
+            ...(draftSchedule !== undefined ? { draftSchedule } : {}),
+            ...(draftFocus !== undefined ? { draftFocus } : {}),
+            ...(draftLocationName !== undefined ? { draftLocationName } : {}),
+        };
+
+        navigation.setParams(RESET_PICK_PARAMS);
+        setPickedLocation(null);
+        setNavModalVisible(false);
+
+        navigation.navigate(returnParent, {
+            screen: targetWorkoutScreen,
+            params: editParams,
+        });
+        return true;
+    }, [
+        draftFocus,
+        draftLocationName,
+        draftSchedule,
+        draftTitle,
+        navigation,
+        returnParent,
+        targetWorkoutScreen,
+        workout,
+        workoutId,
+    ]);
+
     useFocusEffect(
         useCallback(() => {
+            const tabNav = navigation.getParent();
+            const isPickForEdit = mode === "pickForEdit" && Boolean(workoutId);
+
+            if (isPickForEdit && tabNav) {
+                tabNav.setOptions({ popToTopOnBlur: false });
+            }
+
             if (
                 !route?.params?.mode &&
                 (route?.params?.workoutId ||
@@ -66,22 +107,32 @@ export default function MapScreen({ navigation, route }) {
                 navigation.setParams(RESET_PICK_PARAMS);
             }
 
+            const subscription = isPickForEdit
+                ? BackHandler.addEventListener("hardwareBackPress", goBackToEdit)
+                : null;
+
             return () => {
+                subscription?.remove();
+                if (isPickForEdit && tabNav) {
+                    tabNav.setOptions({ popToTopOnBlur: true });
+                }
                 if (mode === "pickForEdit") {
                     setPickedLocation(null);
                     navigation.setParams(RESET_PICK_PARAMS);
                 }
             };
         }, [
+            goBackToEdit,
             mode,
             navigation,
-            route?.params?.mode,
-            route?.params?.workoutId,
-            route?.params?.draftTitle,
-            route?.params?.draftSchedule,
             route?.params?.draftFocus,
             route?.params?.draftLocationName,
+            route?.params?.draftSchedule,
+            route?.params?.draftTitle,
             route?.params?.initialLocation,
+            route?.params?.mode,
+            route?.params?.workoutId,
+            workoutId,
         ])
     );
 
@@ -144,6 +195,7 @@ export default function MapScreen({ navigation, route }) {
         if (mode === "pickForEdit" && workoutId) {
             const editParams = {
                 workoutId,
+                ...(workout ? { workout } : {}),
                 pickedLocation: chosenLocation,
                 ...(draftTitle !== undefined ? { draftTitle } : {}),
                 ...(draftSchedule !== undefined ? { draftSchedule } : {}),

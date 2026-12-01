@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
     Alert,
     Pressable,
@@ -23,6 +23,7 @@ import {
 export default function EditWorkoutScreen({ navigation, route }) {
     const { user } = useAuth();
     const keyboardHeight = useKeyboardHeight();
+    const titleInputRef = useRef(null);
     const incomingWorkout = route.params?.workout;
 
     const [workoutData, setWorkoutData] = useState(incomingWorkout ?? null);
@@ -107,6 +108,9 @@ export default function EditWorkoutScreen({ navigation, route }) {
             excludeWorkoutId: workoutId,
         });
         if (!canProceed) {
+            setTimeout(() => {
+                titleInputRef.current?.focus();
+            }, 80);
             return;
         }
 
@@ -163,6 +167,7 @@ export default function EditWorkoutScreen({ navigation, route }) {
         >
             <Text style={styles.label}>Workout Title</Text>
             <TextInput
+                ref={titleInputRef}
                 style={styles.input}
                 value={title}
                 onChangeText={setTitle}
@@ -198,6 +203,7 @@ export default function EditWorkoutScreen({ navigation, route }) {
                     navigation.navigate("MapTab", {
                         mode: "pickForEdit",
                         workoutId,
+                        workout: workoutData,
                         returnParent: "WorkoutsTab",
                         targetWorkoutScreen: "EditWorkout",
                         draftTitle: title,

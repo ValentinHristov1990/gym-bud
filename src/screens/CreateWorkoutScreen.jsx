@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
     Alert,
     Pressable,
@@ -23,6 +23,7 @@ import {
 export default function CreateWorkoutScreen({ navigation, route }) {
     const { user } = useAuth();
     const keyboardHeight = useKeyboardHeight();
+    const titleInputRef = useRef(null);
 
     const [title, setTitle] = useState("");
     const [schedule, setSchedule] = useState("");
@@ -55,6 +56,9 @@ export default function CreateWorkoutScreen({ navigation, route }) {
             title: validation.trimmedTitle,
         });
         if (!canProceed) {
+            setTimeout(() => {
+                titleInputRef.current?.focus();
+            }, 80);
             return;
         }
 
@@ -102,6 +106,7 @@ export default function CreateWorkoutScreen({ navigation, route }) {
         >
             <Text style={styles.label}>Workout Title</Text>
             <TextInput
+                ref={titleInputRef}
                 style={styles.input}
                 placeholder="e.g. Push Day"
                 placeholderTextColor={COLORS.textMuted}
