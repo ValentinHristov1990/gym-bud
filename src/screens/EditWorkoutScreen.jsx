@@ -152,7 +152,7 @@ export default function EditWorkoutScreen({ navigation, route }) {
                 {
                     text: "OK",
                     onPress: () =>
-                        navigation.navigate("WorkoutDetails", {
+                        navigation.replace("WorkoutDetails", {
                             workout: savedWorkout,
                         }),
                 },

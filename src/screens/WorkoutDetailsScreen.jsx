@@ -1,7 +1,10 @@
 import { useState } from "react";
 import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import NavigationAppModal from "../components/NavigationAppModal";
 import { useAuth } from "../context/AuthContext";
 import { deleteWorkout } from "../lib/workouts";
+import { openInGoogleMaps, openInWaze } from "../utils/mapNavigation";
 
 export default function WorkoutDetailsScreen({ navigation, route }) {
     const { user } = useAuth();
@@ -13,6 +16,7 @@ export default function WorkoutDetailsScreen({ navigation, route }) {
         location: null,
     };
     const [deleting, setDeleting] = useState(false);
+    const [navModalVisible, setNavModalVisible] = useState(false);
 
     function handleDelete() {
         if (!workout?.id || !user?.id || deleting) {
@@ -56,6 +60,18 @@ export default function WorkoutDetailsScreen({ navigation, route }) {
             ? workout.location.name.trim()
             : "";
 
+    function handleOpenGoogleMaps() {
+        setNavModalVisible(false);
+        if (!hasLocation) return;
+        openInGoogleMaps(workout.location.latitude, workout.location.longitude);
+    }
+
+    function handleOpenWaze() {
+        setNavModalVisible(false);
+        if (!hasLocation) return;
+        openInWaze(workout.location.latitude, workout.location.longitude);
+    }
+
     return (
         <View style={styles.container}>
             <View style={styles.card}>
@@ -71,17 +87,36 @@ export default function WorkoutDetailsScreen({ navigation, route }) {
 
                 <Text style={styles.label}>Location</Text>
                 {hasLocation ? (
-                    <View style={styles.locationBox}>
-                        <Text style={styles.body}>
-                            {locationName ||
-                                `${workout.location.latitude.toFixed(5)}, ${workout.location.longitude.toFixed(5)}`}
-                        </Text>
-                        {locationName ? (
-                            <Text style={styles.subMeta}>
-                                {workout.location.latitude.toFixed(5)},{" "}
-                                {workout.location.longitude.toFixed(5)}
+                    <View style={styles.locationRow}>
+                        <View style={styles.locationInfo}>
+                            <Text style={styles.body}>
+                                {locationName ||
+                                    `${workout.location.latitude.toFixed(5)}, ${workout.location.longitude.toFixed(5)}`}
                             </Text>
-                        ) : null}
+                            {locationName ? (
+                                <Text style={styles.subMeta}>
+                                    {workout.location.latitude.toFixed(5)},{" "}
+                                    {workout.location.longitude.toFixed(5)}
+                                </Text>
+                            ) : null}
+                        </View>
+
+                        <Pressable
+                            style={({ pressed }) => [
+                                styles.navIconButton,
+                                pressed && styles.buttonPressed,
+                            ]}
+                            onPress={() => setNavModalVisible(true)}
+                            disabled={deleting}
+                            hitSlop={6}
+                            accessibilityLabel="Open navigation options"
+                        >
+                            <Ionicons
+                                name="navigate-outline"
+                                size={18}
+                                color="#F8FAFC"
+                            />
+                        </Pressable>
                     </View>
                 ) : (
                     <Text style={styles.body}>No location attached</Text>
@@ -117,6 +152,13 @@ export default function WorkoutDetailsScreen({ navigation, route }) {
                     </Pressable>
                 </View>
             </View>
+
+            <NavigationAppModal
+                visible={navModalVisible && hasLocation}
+                onClose={() => setNavModalVisible(false)}
+                onSelectGoogleMaps={handleOpenGoogleMaps}
+                onSelectWaze={handleOpenWaze}
+            />
         </View>
     );
 }
@@ -162,12 +204,29 @@ const styles = StyleSheet.create({
         color: "#E2E8F0",
         lineHeight: 22,
     },
-    locationBox: {
+    locationRow: {
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "space-between",
+        gap: 12,
+    },
+    locationInfo: {
+        flex: 1,
         gap: 2,
     },
     subMeta: {
         fontSize: 12,
         color: "#94A3B8",
+    },
+    navIconButton: {
+        width: 36,
+        height: 36,
+        borderRadius: 10,
+        backgroundColor: "#334155",
+        borderWidth: 1,
+        borderColor: "#475569",
+        alignItems: "center",
+        justifyContent: "center",
     },
     actionsRow: {
         flexDirection: "row",

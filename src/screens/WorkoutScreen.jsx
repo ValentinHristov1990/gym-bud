@@ -63,44 +63,41 @@ export default function WorkoutScreen({ navigation, route }) {
         }, [loadWorkouts])
     );
 
-    const handleWorkoutPress = useCallback(
-        async (workout) => {
-            if (!pickedLocation) {
-                navigation.navigate("WorkoutDetails", { workout });
-                return;
-            }
+    async function handleWorkoutPress(workout) {
+        if (!pickedLocation) {
+            navigation.navigate("WorkoutDetails", { workout });
+            return;
+        }
 
-            if (!userId || assigningId) return;
+        if (!userId || assigningId) return;
 
-            setAssigningId(workout.id);
-            try {
-                await updateWorkout(workout.id, userId, {
-                    title: workout.title,
-                    schedule: workout.schedule,
-                    focus: workout.focus,
-                    location: pickedLocation,
-                });
+        setAssigningId(workout.id);
+        try {
+            await updateWorkout(workout.id, userId, {
+                title: workout.title,
+                schedule: workout.schedule,
+                focus: workout.focus,
+                location: pickedLocation,
+            });
 
-                navigation.setParams({ pickedLocation: undefined });
-                await loadWorkouts();
+            navigation.setParams({ pickedLocation: undefined });
+            await loadWorkouts();
 
-                Alert.alert(
-                    "Location Updated",
-                    `Location for "${workout.title}" was updated successfully.`,
-                    [{ text: "OK" }]
-                );
-            } catch (error) {
-                Alert.alert(
-                    "Location Update Failed",
-                    error?.message ||
-                    `Failed to update location for "${workout.title}".`
-                );
-            } finally {
-                setAssigningId(null);
-            }
-        },
-        [assigningId, loadWorkouts, navigation, pickedLocation, userId]
-    );
+            Alert.alert(
+                "Location Updated",
+                `Location for "${workout.title}" was updated successfully.`,
+                [{ text: "OK" }]
+            );
+        } catch (error) {
+            Alert.alert(
+                "Location Update Failed",
+                error?.message ||
+                `Failed to update location for "${workout.title}".`
+            );
+        } finally {
+            setAssigningId(null);
+        }
+    }
 
     const renderWorkout = useCallback(
         ({ item: workout }) => {
