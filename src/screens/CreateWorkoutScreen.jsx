@@ -14,6 +14,7 @@ import { useAuth } from "../context/AuthContext";
 import { useKeyboardHeight } from "../hooks/useKeyboardHeight";
 import { createWorkout } from "../lib/workouts";
 import { COLORS } from "../theme/theme";
+import { confirmDuplicateWorkoutName } from "../utils/confirmDuplicateWorkoutName";
 import {
     normalizeLocation,
     validateWorkoutFields,
@@ -46,6 +47,14 @@ export default function CreateWorkoutScreen({ navigation, route }) {
 
         if (!user?.id) {
             Alert.alert("Error", "You must be signed in to save a workout.");
+            return;
+        }
+
+        const canProceed = await confirmDuplicateWorkoutName({
+            userId: user.id,
+            title: validation.trimmedTitle,
+        });
+        if (!canProceed) {
             return;
         }
 

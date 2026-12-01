@@ -14,6 +14,7 @@ import { useAuth } from "../context/AuthContext";
 import { useKeyboardHeight } from "../hooks/useKeyboardHeight";
 import { updateWorkout } from "../lib/workouts";
 import { COLORS } from "../theme/theme";
+import { confirmDuplicateWorkoutName } from "../utils/confirmDuplicateWorkoutName";
 import {
     normalizeLocation,
     validateWorkoutFields,
@@ -60,12 +61,29 @@ export default function EditWorkoutScreen({ navigation, route }) {
             setFocus(route.params.draftFocus);
         }
         if (route.params?.pickedLocation) {
-            setLocation(route.params.pickedLocation);
+            setLocation((prev) => {
+                const incomingName =
+                    typeof route.params.pickedLocation.name === "string"
+                        ? route.params.pickedLocation.name.trim()
+                        : "";
+                const fallbackName =
+                    route.params?.draftLocationName ??
+                    prev?.name ??
+                    incomingWorkout?.location?.name ??
+                    "";
+
+                return {
+                    ...route.params.pickedLocation,
+                    name: incomingName || fallbackName,
+                };
+            });
         }
     }, [
+        incomingWorkout?.location?.name,
         route.params?.draftTitle,
         route.params?.draftSchedule,
         route.params?.draftFocus,
+        route.params?.draftLocationName,
         route.params?.pickedLocation,
     ]);
 
@@ -80,6 +98,15 @@ export default function EditWorkoutScreen({ navigation, route }) {
 
         if (!workoutId || !user?.id) {
             Alert.alert("Error", "Missing workout or user information.");
+            return;
+        }
+
+        const canProceed = await confirmDuplicateWorkoutName({
+            userId: user.id,
+            title: validation.trimmedTitle,
+            excludeWorkoutId: workoutId,
+        });
+        if (!canProceed) {
             return;
         }
 
@@ -103,8 +130,15 @@ export default function EditWorkoutScreen({ navigation, route }) {
                 {
                     text: "OK",
                     onPress: () =>
-                        navigation.replace("WorkoutDetails", {
-                            workout: savedWorkout,
+                        navigation.reset({
+                            index: 1,
+                            routes: [
+                                { name: "Workouts" },
+                                {
+                                    name: "WorkoutDetails",
+                                    params: { workout: savedWorkout },
+                                },
+                            ],
                         }),
                 },
             ]);
@@ -169,6 +203,8 @@ export default function EditWorkoutScreen({ navigation, route }) {
                         draftTitle: title,
                         draftSchedule: schedule,
                         draftFocus: focus,
+                        draftLocationName: location?.name ?? "",
+                        initialLocation: location,
                     })
                 }
             />

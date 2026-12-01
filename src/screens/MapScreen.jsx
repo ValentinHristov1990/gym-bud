@@ -1,9 +1,16 @@
-import { useCallback, useLayoutEffect, useRef, useState } from "react";
+import {
+    useCallback,
+    useEffect,
+    useLayoutEffect,
+    useRef,
+    useState,
+} from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useFocusEffect } from "@react-navigation/native";
 import MapView, { Marker } from "react-native-maps";
 import MapBottomBar from "../components/MapBottomBar";
 import NavigationAppModal from "../components/NavigationAppModal";
+import { RESET_PICK_PARAMS } from "../constants/resetPickParams";
 import { useUserLocation } from "../hooks/useUserLocation";
 import { COLORS } from "../theme/theme";
 import {
@@ -25,10 +32,20 @@ export default function MapScreen({ navigation, route }) {
     const draftTitle = route?.params?.draftTitle;
     const draftSchedule = route?.params?.draftSchedule;
     const draftFocus = route?.params?.draftFocus;
+    const draftLocationName = route?.params?.draftLocationName;
+    const initialLocation = route?.params?.initialLocation ?? null;
 
     const { userLocation, locationDenied } = useUserLocation(mapRef);
-    const [pickedLocation, setPickedLocation] = useState(null);
+    const [pickedLocation, setPickedLocation] = useState(initialLocation);
     const [navModalVisible, setNavModalVisible] = useState(false);
+
+    useEffect(() => {
+        if (mode === "pickForEdit") {
+            setPickedLocation(initialLocation ?? null);
+        } else {
+            setPickedLocation(null);
+        }
+    }, [mode, workoutId, initialLocation]);
 
     function handleClearPin() {
         setNavModalVisible(false);
@@ -42,24 +59,29 @@ export default function MapScreen({ navigation, route }) {
                 (route?.params?.workoutId ||
                     route?.params?.draftTitle !== undefined ||
                     route?.params?.draftSchedule !== undefined ||
-                    route?.params?.draftFocus !== undefined)
+                    route?.params?.draftFocus !== undefined ||
+                    route?.params?.draftLocationName !== undefined ||
+                    route?.params?.initialLocation !== undefined)
             ) {
-                navigation.setParams({
-                    mode: "schedule",
-                    workoutId: undefined,
-                    returnParent: undefined,
-                    draftTitle: undefined,
-                    draftSchedule: undefined,
-                    draftFocus: undefined,
-                });
+                navigation.setParams(RESET_PICK_PARAMS);
             }
+
+            return () => {
+                if (mode === "pickForEdit") {
+                    setPickedLocation(null);
+                    navigation.setParams(RESET_PICK_PARAMS);
+                }
+            };
         }, [
+            mode,
             navigation,
             route?.params?.mode,
             route?.params?.workoutId,
             route?.params?.draftTitle,
             route?.params?.draftSchedule,
             route?.params?.draftFocus,
+            route?.params?.draftLocationName,
+            route?.params?.initialLocation,
         ])
     );
 
@@ -101,26 +123,35 @@ export default function MapScreen({ navigation, route }) {
     function handleAdd() {
         if (!pickedLocation) return;
 
+        const chosenLocation = pickedLocation;
+        setPickedLocation(null);
+        setNavModalVisible(false);
+
         if (mode === "pickForCreate") {
+            navigation.setParams(RESET_PICK_PARAMS);
+
             if (returnParent) {
                 navigation.navigate(returnParent, {
                     screen: "CreateWorkout",
-                    params: { pickedLocation },
+                    params: { pickedLocation: chosenLocation },
                 });
                 return;
             }
-            navigation.navigate("CreateWorkout", { pickedLocation });
+            navigation.navigate("CreateWorkout", { pickedLocation: chosenLocation });
             return;
         }
 
         if (mode === "pickForEdit" && workoutId) {
             const editParams = {
                 workoutId,
-                pickedLocation,
+                pickedLocation: chosenLocation,
                 ...(draftTitle !== undefined ? { draftTitle } : {}),
                 ...(draftSchedule !== undefined ? { draftSchedule } : {}),
                 ...(draftFocus !== undefined ? { draftFocus } : {}),
+                ...(draftLocationName !== undefined ? { draftLocationName } : {}),
             };
+
+            navigation.setParams(RESET_PICK_PARAMS);
 
             if (returnParent) {
                 navigation.navigate(returnParent, {
@@ -134,9 +165,15 @@ export default function MapScreen({ navigation, route }) {
             return;
         }
 
+        navigation.setParams(RESET_PICK_PARAMS);
+
         navigation.navigate(workoutsListScreen, {
             screen: "Workouts",
-            params: { pickedLocation },
+            params: {
+                pickedLocation: chosenLocation,
+                allowNewWorkout: true,
+            },
+            initial: false,
         });
     }
 

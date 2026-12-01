@@ -4,10 +4,10 @@ import DateTimePicker from "@react-native-community/datetimepicker";
 import { COLORS } from "../theme/theme";
 
 function formatDatePart(date) {
-    const year = date.getFullYear();
-    const month = String(date.getMonth() + 1).padStart(2, "0");
     const day = String(date.getDate()).padStart(2, "0");
-    return `${year}-${month}-${day}`;
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const year = date.getFullYear();
+    return `${day}.${month}.${year}`;
 }
 
 function formatTimePart(date) {
@@ -17,17 +17,24 @@ function formatTimePart(date) {
 }
 
 function parseSchedule(value) {
-    if (!value || !value.includes("·")) {
+    if (!value) {
         return { dateStr: "", timeStr: "" };
     }
+    if (!value.includes("·")) {
+        const trimmed = value.trim();
+        return {
+            dateStr: /^\d{2}\.\d{2}\.\d{4}$/.test(trimmed) ? trimmed : "",
+            timeStr: "",
+        };
+    }
     const [rawDate, rawTime] = value.split("·").map((part) => part.trim());
-    const dateStr = /^\d{4}-\d{2}-\d{2}$/.test(rawDate) ? rawDate : "";
+    const dateStr = /^\d{2}\.\d{2}\.\d{4}$/.test(rawDate) ? rawDate : "";
     const timeStr = /^\d{2}:\d{2}$/.test(rawTime) ? rawTime : "";
     return { dateStr, timeStr };
 }
 
 export default function DayTimePicker({ value, onChange, disabled = false }) {
-    const [pickerMode, setPickerMode] = useState(null); // "date" | "time" | null
+    const [pickerMode, setPickerMode] = useState(null);
     const { dateStr, timeStr } = parseSchedule(value);
 
     function handleValueChange(event, selected) {
@@ -39,7 +46,8 @@ export default function DayTimePicker({ value, onChange, disabled = false }) {
         if (pickerMode === "date") {
             const nextDate = formatDatePart(selected);
             onChange(timeStr ? `${nextDate} · ${timeStr}` : nextDate);
-            setPickerMode("time");
+            setPickerMode(null);
+            setTimeout(() => setPickerMode("time"), 50);
         } else if (pickerMode === "time") {
             const nextTime = formatTimePart(selected);
             const currentDate = dateStr || formatDatePart(new Date());
@@ -49,16 +57,29 @@ export default function DayTimePicker({ value, onChange, disabled = false }) {
     }
 
     function getPickerValue() {
-        const base = new Date();
+        const now = new Date();
+        let year = now.getFullYear();
+        let month = now.getMonth();
+        let day = now.getDate();
+        let hours = now.getHours();
+        let minutes = now.getMinutes();
+
         if (dateStr) {
-            const [y, m, d] = dateStr.split("-").map(Number);
-            base.setFullYear(y, m - 1, d);
+            const [d, m, y] = dateStr.split(".").map(Number);
+            if (d && m && y) {
+                day = d;
+                month = m - 1;
+                year = y;
+            }
         }
         if (timeStr) {
             const [h, min] = timeStr.split(":").map(Number);
-            base.setHours(h, min, 0, 0);
+            if (Number.isFinite(h) && Number.isFinite(min)) {
+                hours = h;
+                minutes = min;
+            }
         }
-        return base;
+        return new Date(year, month, day, hours, minutes, 0, 0);
     }
 
     return (
@@ -99,6 +120,7 @@ export default function DayTimePicker({ value, onChange, disabled = false }) {
 
             {pickerMode && (
                 <DateTimePicker
+                    key={pickerMode}
                     value={getPickerValue()}
                     mode={pickerMode}
                     is24Hour={true}
