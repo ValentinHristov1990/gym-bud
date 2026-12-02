@@ -10,7 +10,7 @@ export const COLORS = {
   success: "#22C55E",
   completedSurface: "#1D222C",
   completedText: "#64748B",
-  flashOverlay: "rgba(248, 250, 252, 0.22)",
+  borderFlash: "rgba(248, 250, 252, 0.85)",
 };
 
 export const GymBudTheme = {
@@ -29,7 +29,6 @@ export const WORKOUT_LIST_STYLES = {
   card: {
     backgroundColor: COLORS.surface,
     borderRadius: 12,
-    padding: 14,
     borderWidth: 1,
     borderColor: COLORS.border,
     overflow: "hidden",
@@ -42,6 +41,9 @@ export const WORKOUT_LIST_STYLES = {
   cardSelectable: {
     borderColor: COLORS.accent,
   },
+  cardInner: {
+    padding: 14,
+  },
   cardPressed: {
     opacity: 0.82,
   },
@@ -49,10 +51,15 @@ export const WORKOUT_LIST_STYLES = {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    gap: 12,
+    gap: 10,
   },
   cardMain: {
     flex: 1,
+  },
+  cardActionsGroup: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
   },
   cardTitle: {
     fontSize: 16,
@@ -106,6 +113,19 @@ export const WORKOUT_LIST_STYLES = {
     fontSize: 12,
     fontWeight: "600",
   },
+  deleteMiniButton: {
+    backgroundColor: "rgba(220, 38, 38, 0.14)",
+    borderWidth: 1,
+    borderColor: "rgba(248, 113, 113, 0.42)",
+    paddingHorizontal: 9,
+    paddingVertical: 7,
+    borderRadius: 8,
+  },
+  deleteMiniButtonText: {
+    color: "#FCA5A5",
+    fontSize: 12,
+    fontWeight: "600",
+  },
   buttonDisabled: {
     opacity: 0.55,
   },
@@ -151,37 +171,5 @@ export const WORKOUT_LIST_STYLES = {
     fontSize: 13,
     textAlign: "center",
     paddingVertical: 14,
-  },
-  cardRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 10,
-  },
-  cardMain: {
-    flex: 1,
-  },
-  cardActionsGroup: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-  },
-  deleteMiniButton: {
-    backgroundColor: "rgba(220, 38, 38, 0.14)",
-    borderWidth: 1,
-    borderColor: "rgba(248, 113, 113, 0.42)",
-    paddingHorizontal: 9,
-    paddingVertical: 7,
-    borderRadius: 8,
-  },
-  deleteMiniButtonText: {
-    color: "#FCA5A5",
-    fontSize: 12,
-    fontWeight: "600",
-  },
-  borderFlashOverlay: {
-    borderRadius: 12,
-    borderWidth: 1.5,
-    borderColor: "rgba(248, 250, 252, 0.85)",
   },
 };

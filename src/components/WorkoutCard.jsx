@@ -31,7 +31,7 @@ export default function WorkoutCard({
             animateEnterFromRight || animateEnterFromLeft || animatePromoted ? 0 : 1
         )
     ).current;
-    const borderFlashOpacity = useRef(new Animated.Value(0)).current;
+    const borderPulse = useRef(new Animated.Value(0)).current;
 
     useEffect(() => {
         if (!animateEnterFromRight && !animateEnterFromLeft) return;
@@ -48,36 +48,46 @@ export default function WorkoutCard({
                 useNativeDriver,
             }),
         ]).start();
-    }, [animateEnterFromLeft, animateEnterFromRight, opacity, translateX, useNativeDriver]);
+    }, [
+        animateEnterFromLeft,
+        animateEnterFromRight,
+        opacity,
+        translateX,
+        useNativeDriver,
+    ]);
 
     useEffect(() => {
         if (!animatePromoted) return;
 
+        Animated.timing(opacity, {
+            toValue: 1,
+            duration: WORKOUT_ANIMATIONS.promotedFadeInMs,
+            useNativeDriver,
+        }).start();
+
         const flashSteps = Array.from(
             { length: WORKOUT_ANIMATIONS.borderFlashRepeatCount },
             () => [
-                Animated.timing(borderFlashOpacity, {
+                Animated.timing(borderPulse, {
                     toValue: 1,
                     duration: WORKOUT_ANIMATIONS.borderFlashInMs,
-                    useNativeDriver,
+                    useNativeDriver: false,
                 }),
-                Animated.timing(borderFlashOpacity, {
+                Animated.timing(borderPulse, {
                     toValue: 0,
                     duration: WORKOUT_ANIMATIONS.borderFlashOutMs,
-                    useNativeDriver,
+                    useNativeDriver: false,
                 }),
             ]
         ).flat();
 
-        Animated.sequence([
-            Animated.timing(opacity, {
-                toValue: 1,
-                duration: WORKOUT_ANIMATIONS.promotedFadeInMs,
-                useNativeDriver,
-            }),
-            ...flashSteps,
-        ]).start();
-    }, [animatePromoted, borderFlashOpacity, opacity, useNativeDriver]);
+        Animated.sequence(flashSteps).start();
+    }, [animatePromoted, borderPulse, opacity, useNativeDriver]);
+
+    const animatedBorderColor = borderPulse.interpolate({
+        inputRange: [0, 1],
+        outputRange: [COLORS.border, COLORS.borderFlash],
+    });
 
     function handleActionPress(event) {
         event?.stopPropagation?.();
@@ -118,111 +128,109 @@ export default function WorkoutCard({
                 transform: [{ translateX }],
             }}
         >
-            <Pressable
-                style={({ pressed }) => [
+            <Animated.View
+                style={[
                     WORKOUT_LIST_STYLES.card,
                     isCompleted && WORKOUT_LIST_STYLES.cardCompleted,
                     pickedLocation && !isCompleted && WORKOUT_LIST_STYLES.cardSelectable,
-                    pressed && !disabled && WORKOUT_LIST_STYLES.cardPressed,
+                    animatePromoted && { borderColor: animatedBorderColor },
                 ]}
-                onPress={() => onPress?.(workout)}
-                disabled={disabled}
             >
-                <View style={WORKOUT_LIST_STYLES.cardRow}>
-                    <View style={WORKOUT_LIST_STYLES.cardMain}>
-                        <Text
-                            style={[
-                                WORKOUT_LIST_STYLES.cardTitle,
-                                isCompleted && WORKOUT_LIST_STYLES.cardTitleCompleted,
-                            ]}
-                        >
-                            {workout.title}
-                        </Text>
-
-                        <Text
-                            style={[
-                                WORKOUT_LIST_STYLES.cardMeta,
-                                isCompleted && WORKOUT_LIST_STYLES.cardMetaCompleted,
-                            ]}
-                        >
-                            {workout.schedule}
-                        </Text>
-
-                        <Text
-                            style={[
-                                WORKOUT_LIST_STYLES.cardFocus,
-                                isCompleted && WORKOUT_LIST_STYLES.cardFocusCompleted,
-                            ]}
-                        >
-                            {workout.focus}
-                        </Text>
-
-                        {pickedLocation && !isCompleted ? (
-                            <Text style={styles.assignHint}>
-                                {isAssigning
-                                    ? "Updating location..."
-                                    : "Tap to set picked location"}
-                            </Text>
-                        ) : null}
-                    </View>
-
-                    {!pickedLocation ? (
-                        <View style={WORKOUT_LIST_STYLES.cardActionsGroup}>
-                            <Pressable
-                                style={({ pressed }) => [
-                                    isCompleted
-                                        ? WORKOUT_LIST_STYLES.undoButton
-                                        : WORKOUT_LIST_STYLES.completeButton,
-                                    (disabled || isUpdatingStatus) &&
-                                    WORKOUT_LIST_STYLES.buttonDisabled,
-                                    pressed && !disabled && WORKOUT_LIST_STYLES.cardPressed,
+                <Pressable
+                    style={({ pressed }) => [
+                        WORKOUT_LIST_STYLES.cardInner,
+                        pressed && !disabled && WORKOUT_LIST_STYLES.cardPressed,
+                    ]}
+                    onPress={() => onPress?.(workout)}
+                    disabled={disabled}
+                >
+                    <View style={WORKOUT_LIST_STYLES.cardRow}>
+                        <View style={WORKOUT_LIST_STYLES.cardMain}>
+                            <Text
+                                style={[
+                                    WORKOUT_LIST_STYLES.cardTitle,
+                                    isCompleted && WORKOUT_LIST_STYLES.cardTitleCompleted,
                                 ]}
-                                onPress={handleActionPress}
-                                disabled={disabled || isUpdatingStatus}
-                                hitSlop={6}
                             >
-                                <Text
-                                    style={
-                                        isCompleted
-                                            ? WORKOUT_LIST_STYLES.undoButtonText
-                                            : WORKOUT_LIST_STYLES.completeButtonText
-                                    }
-                                >
-                                    {isCompleted ? "Undo" : "Complete"}
-                                </Text>
-                            </Pressable>
+                                {workout.title}
+                            </Text>
 
-                            {isCompleted ? (
+                            <Text
+                                style={[
+                                    WORKOUT_LIST_STYLES.cardMeta,
+                                    isCompleted && WORKOUT_LIST_STYLES.cardMetaCompleted,
+                                ]}
+                            >
+                                {workout.schedule}
+                            </Text>
+
+                            <Text
+                                style={[
+                                    WORKOUT_LIST_STYLES.cardFocus,
+                                    isCompleted && WORKOUT_LIST_STYLES.cardFocusCompleted,
+                                ]}
+                            >
+                                {workout.focus}
+                            </Text>
+
+                            {pickedLocation && !isCompleted ? (
+                                <Text style={styles.assignHint}>
+                                    {isAssigning
+                                        ? "Updating location..."
+                                        : "Tap to set picked location"}
+                                </Text>
+                            ) : null}
+                        </View>
+
+                        {!pickedLocation ? (
+                            <View style={WORKOUT_LIST_STYLES.cardActionsGroup}>
                                 <Pressable
                                     style={({ pressed }) => [
-                                        WORKOUT_LIST_STYLES.deleteMiniButton,
+                                        isCompleted
+                                            ? WORKOUT_LIST_STYLES.undoButton
+                                            : WORKOUT_LIST_STYLES.completeButton,
                                         (disabled || isUpdatingStatus) &&
                                         WORKOUT_LIST_STYLES.buttonDisabled,
                                         pressed && !disabled && WORKOUT_LIST_STYLES.cardPressed,
                                     ]}
-                                    onPress={handleDeletePress}
+                                    onPress={handleActionPress}
                                     disabled={disabled || isUpdatingStatus}
                                     hitSlop={6}
-                                    accessibilityLabel={`Delete ${workout.title}`}
                                 >
-                                    <Text style={WORKOUT_LIST_STYLES.deleteMiniButtonText}>
-                                        Delete
+                                    <Text
+                                        style={
+                                            isCompleted
+                                                ? WORKOUT_LIST_STYLES.undoButtonText
+                                                : WORKOUT_LIST_STYLES.completeButtonText
+                                        }
+                                    >
+                                        {isCompleted ? "Undo" : "Complete"}
                                     </Text>
                                 </Pressable>
-                            ) : null}
-                        </View>
-                    ) : null}
-                </View>
 
-                <Animated.View
-                    pointerEvents="none"
-                    style={[
-                        StyleSheet.absoluteFillObject,
-                        WORKOUT_LIST_STYLES.borderFlashOverlay,
-                        { opacity: borderFlashOpacity },
-                    ]}
-                />
-            </Pressable>
+                                {isCompleted ? (
+                                    <Pressable
+                                        style={({ pressed }) => [
+                                            WORKOUT_LIST_STYLES.deleteMiniButton,
+                                            (disabled || isUpdatingStatus) &&
+                                            WORKOUT_LIST_STYLES.buttonDisabled,
+                                            pressed && !disabled && WORKOUT_LIST_STYLES.cardPressed,
+                                        ]}
+                                        onPress={handleDeletePress}
+                                        disabled={disabled || isUpdatingStatus}
+                                        hitSlop={6}
+                                        accessibilityLabel={`Delete ${workout.title}`}
+                                    >
+                                        <Text style={WORKOUT_LIST_STYLES.deleteMiniButtonText}>
+                                            Delete
+                                        </Text>
+                                    </Pressable>
+                                ) : null}
+                            </View>
+                        ) : null}
+                    </View>
+                </Pressable>
+            </Animated.View>
         </Animated.View>
     );
 }

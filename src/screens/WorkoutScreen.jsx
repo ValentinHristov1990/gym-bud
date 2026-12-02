@@ -13,10 +13,10 @@ import LoadingScreen from "../components/LoadingScreen";
 import WorkoutCard from "../components/WorkoutCard";
 import { useAuth } from "../context/AuthContext";
 import {
+    deleteWorkout,
     fetchWorkouts,
     setWorkoutCompleted,
     updateWorkout,
-    deleteWorkout,
 } from "../lib/workouts";
 import { COLORS, WORKOUT_LIST_STYLES } from "../theme/theme";
 import { sortWorkoutsByDateAndTime } from "../utils/workoutSort";
@@ -163,7 +163,7 @@ export default function WorkoutScreen({ navigation, route }) {
             if (!userId || togglingId) return;
 
             const currentUpcoming = workouts.filter((w) => !w.completed);
-            const nextSixthWorkout =
+            const nextPromotedWorkout =
                 nextCompleted &&
                     !showAllUpcoming &&
                     currentUpcoming.length > INITIAL_VISIBLE_COUNT
@@ -187,7 +187,7 @@ export default function WorkoutScreen({ navigation, route }) {
                 if (nextCompleted) {
                     setJustCompletedId(updated.id);
                     setJustRestoredId(null);
-                    setPromotedUpcomingId(nextSixthWorkout?.id ?? null);
+                    setPromotedUpcomingId(nextPromotedWorkout?.id ?? null);
                 } else {
                     setJustRestoredId(updated.id);
                     setJustCompletedId(null);
@@ -396,6 +396,7 @@ export default function WorkoutScreen({ navigation, route }) {
                                     workout={workout}
                                     onPress={handleWorkoutPress}
                                     onToggleComplete={handleToggleComplete}
+                                    onDelete={handleDeleteWorkout}
                                     isUpdatingStatus={togglingId === workout.id}
                                     disabled={isBusy}
                                     animateEnterFromRight={justCompletedId === workout.id}
