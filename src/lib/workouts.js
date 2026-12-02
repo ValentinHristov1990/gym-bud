@@ -1,7 +1,7 @@
 import { supabase } from "./supabase";
 
 const WORKOUT_COLUMNS =
-  "id, user_id, title, schedule, focus, location, created_at";
+  "id, user_id, title, schedule, focus, location, completed, created_at";
 
 export async function fetchWorkouts(userId) {
   if (!userId) {
@@ -35,6 +35,7 @@ export async function createWorkout(
     schedule: schedule || "Unscheduled",
     focus: focus || "General session",
     location: location ?? null,
+    completed: false,
   };
 
   const { data, error } = await supabase
@@ -75,6 +76,29 @@ export async function updateWorkout(
   const { data, error } = await supabase
     .from("workouts")
     .update(updates)
+    .eq("id", workoutId)
+    .eq("user_id", userId)
+    .select(WORKOUT_COLUMNS)
+    .single();
+
+  if (error) {
+    throw error;
+  }
+
+  return data;
+}
+
+export async function setWorkoutCompleted(workoutId, userId, completed) {
+  if (!workoutId) {
+    throw new Error("A workout ID is required to update workout status.");
+  }
+  if (!userId) {
+    throw new Error("A user ID is required to update workout status.");
+  }
+
+  const { data, error } = await supabase
+    .from("workouts")
+    .update({ completed: Boolean(completed) })
     .eq("id", workoutId)
     .eq("user_id", userId)
     .select(WORKOUT_COLUMNS)

@@ -180,15 +180,9 @@ export default function MapScreen({ navigation, route }) {
 
         if (mode === "pickForCreate") {
             navigation.setParams(RESET_PICK_PARAMS);
-
-            if (returnParent) {
-                navigation.navigate(returnParent, {
-                    screen: "CreateWorkout",
-                    params: { pickedLocation: chosenLocation },
-                });
-                return;
-            }
-            navigation.navigate("CreateWorkout", { pickedLocation: chosenLocation });
+            navigation.navigate("CreateWorkout", {
+                pickedLocation: chosenLocation,
+            });
             return;
         }
 
