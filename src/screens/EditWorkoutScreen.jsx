@@ -258,7 +258,7 @@ const styles = StyleSheet.create({
     label: {
         fontSize: 13,
         fontWeight: "600",
-        color: COLORS.textSecondary,
+        color: COLORS.textMuted,
         marginBottom: 6,
         marginTop: 10,
     },

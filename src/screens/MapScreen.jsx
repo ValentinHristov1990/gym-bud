@@ -40,18 +40,67 @@ export default function MapScreen({ navigation, route }) {
     const [pickedLocation, setPickedLocation] = useState(initialLocation);
     const [navModalVisible, setNavModalVisible] = useState(false);
 
+    const modeRef = useRef(mode);
+    modeRef.current = mode;
+
+    const pickedLocationRef = useRef(pickedLocation);
+    pickedLocationRef.current = pickedLocation;
+
     useEffect(() => {
-        if (mode === "pickForEdit") {
+        if (mode === "pickForEdit" || mode === "pickForCreate") {
             setPickedLocation(initialLocation ?? null);
         } else {
             setPickedLocation(null);
         }
     }, [mode, workoutId, initialLocation]);
 
+    useEffect(() => {
+        const unsubscribe = navigation.addListener("blur", () => {
+            const tabNav = navigation.getParent();
+            if (tabNav) {
+                tabNav.setOptions({ popToTopOnBlur: true });
+            }
+            if (
+                modeRef.current === "pickForEdit" ||
+                modeRef.current === "pickForCreate"
+            ) {
+                setPickedLocation(null);
+                setNavModalVisible(false);
+                navigation.setParams(RESET_PICK_PARAMS);
+            }
+        });
+
+        return unsubscribe;
+    }, [navigation]);
+
     function handleClearPin() {
         setNavModalVisible(false);
         setPickedLocation(null);
     }
+
+    const goBackToCreate = useCallback(() => {
+        const currentPicked = pickedLocationRef.current;
+        const createParams = {
+            ...(currentPicked ? { pickedLocation: currentPicked } : {}),
+            ...(draftTitle !== undefined ? { draftTitle } : {}),
+            ...(draftSchedule !== undefined ? { draftSchedule } : {}),
+            ...(draftFocus !== undefined ? { draftFocus } : {}),
+            ...(draftLocationName !== undefined ? { draftLocationName } : {}),
+        };
+
+        navigation.setParams(RESET_PICK_PARAMS);
+        setPickedLocation(null);
+        setNavModalVisible(false);
+
+        navigation.navigate("CreateWorkout", createParams);
+        return true;
+    }, [
+        draftFocus,
+        draftLocationName,
+        draftSchedule,
+        draftTitle,
+        navigation,
+    ]);
 
     const goBackToEdit = useCallback(() => {
         if (!workoutId) return false;
@@ -106,23 +155,7 @@ export default function MapScreen({ navigation, route }) {
             ) {
                 navigation.setParams(RESET_PICK_PARAMS);
             }
-
-            const subscription = isPickForEdit
-                ? BackHandler.addEventListener("hardwareBackPress", goBackToEdit)
-                : null;
-
-            return () => {
-                subscription?.remove();
-                if (isPickForEdit && tabNav) {
-                    tabNav.setOptions({ popToTopOnBlur: true });
-                }
-                if (mode === "pickForEdit") {
-                    setPickedLocation(null);
-                    navigation.setParams(RESET_PICK_PARAMS);
-                }
-            };
         }, [
-            goBackToEdit,
             mode,
             navigation,
             route?.params?.draftFocus,
@@ -134,6 +167,30 @@ export default function MapScreen({ navigation, route }) {
             route?.params?.workoutId,
             workoutId,
         ])
+    );
+
+    useFocusEffect(
+        useCallback(() => {
+            const isPickForEdit = mode === "pickForEdit" && Boolean(workoutId);
+            const isPickForCreate = mode === "pickForCreate";
+
+            const backHandler = isPickForEdit
+                ? goBackToEdit
+                : isPickForCreate
+                    ? goBackToCreate
+                    : null;
+
+            if (!backHandler) return undefined;
+
+            const subscription = BackHandler.addEventListener(
+                "hardwareBackPress",
+                backHandler
+            );
+
+            return () => {
+                subscription.remove();
+            };
+        }, [goBackToCreate, goBackToEdit, mode, workoutId])
     );
 
     useLayoutEffect(() => {
@@ -182,6 +239,10 @@ export default function MapScreen({ navigation, route }) {
             navigation.setParams(RESET_PICK_PARAMS);
             navigation.navigate("CreateWorkout", {
                 pickedLocation: chosenLocation,
+                ...(draftTitle !== undefined ? { draftTitle } : {}),
+                ...(draftSchedule !== undefined ? { draftSchedule } : {}),
+                ...(draftFocus !== undefined ? { draftFocus } : {}),
+                ...(draftLocationName !== undefined ? { draftLocationName } : {}),
             });
             return;
         }

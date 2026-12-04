@@ -25,19 +25,51 @@ export default function CreateWorkoutScreen({ navigation, route }) {
     const keyboardHeight = useKeyboardHeight();
     const titleInputRef = useRef(null);
 
-    const [title, setTitle] = useState("");
-    const [schedule, setSchedule] = useState("");
-    const [focus, setFocus] = useState("");
+    const [title, setTitle] = useState(route?.params?.draftTitle ?? "");
+    const [schedule, setSchedule] = useState(route?.params?.draftSchedule ?? "");
+    const [focus, setFocus] = useState(route?.params?.draftFocus ?? "");
     const [location, setLocation] = useState(
         route?.params?.pickedLocation ?? null
     );
     const [submitting, setSubmitting] = useState(false);
 
     useEffect(() => {
-        if (route?.params?.pickedLocation) {
-            setLocation(route.params.pickedLocation);
+        if (route?.params?.draftTitle !== undefined) {
+            setTitle(route.params.draftTitle);
         }
-    }, [route?.params?.pickedLocation]);
+        if (route?.params?.draftSchedule !== undefined) {
+            setSchedule(route.params.draftSchedule);
+        }
+        if (route?.params?.draftFocus !== undefined) {
+            setFocus(route.params.draftFocus);
+        }
+        if (route?.params?.pickedLocation !== undefined) {
+            const incoming = route.params.pickedLocation;
+            if (!incoming) {
+                setLocation(null);
+            } else {
+                setLocation((prev) => {
+                    const incomingName =
+                        typeof incoming.name === "string"
+                            ? incoming.name.trim()
+                            : "";
+                    const fallbackName =
+                        route?.params?.draftLocationName ?? prev?.name ?? "";
+
+                    return {
+                        ...incoming,
+                        name: incomingName || fallbackName,
+                    };
+                });
+            }
+        }
+    }, [
+        route?.params?.draftTitle,
+        route?.params?.draftSchedule,
+        route?.params?.draftFocus,
+        route?.params?.draftLocationName,
+        route?.params?.pickedLocation,
+    ]);
 
     async function handleSave() {
         const validation = validateWorkoutFields({ title, schedule, focus });
@@ -75,6 +107,13 @@ export default function CreateWorkoutScreen({ navigation, route }) {
             setSchedule("");
             setFocus("");
             setLocation(null);
+            navigation.setParams({
+                draftTitle: undefined,
+                draftSchedule: undefined,
+                draftFocus: undefined,
+                draftLocationName: undefined,
+                pickedLocation: undefined,
+            });
 
             Alert.alert("Saved", "Workout added to your schedule.", [
                 {
@@ -141,6 +180,11 @@ export default function CreateWorkoutScreen({ navigation, route }) {
                 onPressPick={() =>
                     navigation.navigate("MapTab", {
                         mode: "pickForCreate",
+                        draftTitle: title,
+                        draftSchedule: schedule,
+                        draftFocus: focus,
+                        draftLocationName: location?.name ?? "",
+                        initialLocation: location,
                     })
                 }
             />
@@ -176,7 +220,7 @@ const styles = StyleSheet.create({
     label: {
         fontSize: 13,
         fontWeight: "600",
-        color: COLORS.textSecondary,
+        color: COLORS.textMuted,
         marginBottom: 6,
         marginTop: 10,
     },
@@ -214,4 +258,4 @@ const styles = StyleSheet.create({
         fontSize: 15,
         fontWeight: "600",
     },
-});
+})
