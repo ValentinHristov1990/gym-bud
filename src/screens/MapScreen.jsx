@@ -5,12 +5,13 @@ import {
     useRef,
     useState,
 } from "react";
-import { BackHandler, Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useFocusEffect } from "@react-navigation/native";
 import MapView, { Marker } from "react-native-maps";
 import MapBottomBar from "../components/MapBottomBar";
 import NavigationAppModal from "../components/NavigationAppModal";
 import { RESET_PICK_PARAMS } from "../constants/resetPickParams";
+import { usePickBackHandler } from "../hooks/usePickBackHandler";
 import { useUserLocation } from "../hooks/useUserLocation";
 import { COLORS } from "../theme/theme";
 import {
@@ -18,6 +19,7 @@ import {
     openInGoogleMaps,
     openInWaze,
 } from "../utils/mapNavigation";
+import { buildDraftParams } from "../utils/workoutDraftParams";
 
 export default function MapScreen({ navigation, route }) {
     const mapRef = useRef(null);
@@ -45,6 +47,13 @@ export default function MapScreen({ navigation, route }) {
 
     const pickedLocationRef = useRef(pickedLocation);
     pickedLocationRef.current = pickedLocation;
+
+    const draftParams = buildDraftParams({
+        draftTitle,
+        draftSchedule,
+        draftFocus,
+        draftLocationName,
+    });
 
     useEffect(() => {
         if (mode === "pickForEdit" || mode === "pickForCreate") {
@@ -82,10 +91,7 @@ export default function MapScreen({ navigation, route }) {
         const currentPicked = pickedLocationRef.current;
         const createParams = {
             ...(currentPicked ? { pickedLocation: currentPicked } : {}),
-            ...(draftTitle !== undefined ? { draftTitle } : {}),
-            ...(draftSchedule !== undefined ? { draftSchedule } : {}),
-            ...(draftFocus !== undefined ? { draftFocus } : {}),
-            ...(draftLocationName !== undefined ? { draftLocationName } : {}),
+            ...draftParams,
         };
 
         navigation.setParams(RESET_PICK_PARAMS);
@@ -94,13 +100,7 @@ export default function MapScreen({ navigation, route }) {
 
         navigation.navigate("CreateWorkout", createParams);
         return true;
-    }, [
-        draftFocus,
-        draftLocationName,
-        draftSchedule,
-        draftTitle,
-        navigation,
-    ]);
+    }, [draftParams, navigation]);
 
     const goBackToEdit = useCallback(() => {
         if (!workoutId) return false;
@@ -108,10 +108,7 @@ export default function MapScreen({ navigation, route }) {
         const editParams = {
             workoutId,
             ...(workout ? { workout } : {}),
-            ...(draftTitle !== undefined ? { draftTitle } : {}),
-            ...(draftSchedule !== undefined ? { draftSchedule } : {}),
-            ...(draftFocus !== undefined ? { draftFocus } : {}),
-            ...(draftLocationName !== undefined ? { draftLocationName } : {}),
+            ...draftParams,
         };
 
         navigation.setParams(RESET_PICK_PARAMS);
@@ -124,10 +121,7 @@ export default function MapScreen({ navigation, route }) {
         });
         return true;
     }, [
-        draftFocus,
-        draftLocationName,
-        draftSchedule,
-        draftTitle,
+        draftParams,
         navigation,
         returnParent,
         targetWorkoutScreen,
@@ -169,28 +163,11 @@ export default function MapScreen({ navigation, route }) {
         ])
     );
 
-    useFocusEffect(
-        useCallback(() => {
-            const isPickForEdit = mode === "pickForEdit" && Boolean(workoutId);
-            const isPickForCreate = mode === "pickForCreate";
-
-            const backHandler = isPickForEdit
-                ? goBackToEdit
-                : isPickForCreate
-                    ? goBackToCreate
-                    : null;
-
-            if (!backHandler) return undefined;
-
-            const subscription = BackHandler.addEventListener(
-                "hardwareBackPress",
-                backHandler
-            );
-
-            return () => {
-                subscription.remove();
-            };
-        }, [goBackToCreate, goBackToEdit, mode, workoutId])
+    const isPickForEdit = mode === "pickForEdit" && Boolean(workoutId);
+    const isPickForCreate = mode === "pickForCreate";
+    usePickBackHandler(
+        isPickForEdit || isPickForCreate,
+        isPickForEdit ? goBackToEdit : isPickForCreate ? goBackToCreate : null
     );
 
     useLayoutEffect(() => {
@@ -239,10 +216,7 @@ export default function MapScreen({ navigation, route }) {
             navigation.setParams(RESET_PICK_PARAMS);
             navigation.navigate("CreateWorkout", {
                 pickedLocation: chosenLocation,
-                ...(draftTitle !== undefined ? { draftTitle } : {}),
-                ...(draftSchedule !== undefined ? { draftSchedule } : {}),
-                ...(draftFocus !== undefined ? { draftFocus } : {}),
-                ...(draftLocationName !== undefined ? { draftLocationName } : {}),
+                ...draftParams,
             });
             return;
         }
@@ -252,10 +226,7 @@ export default function MapScreen({ navigation, route }) {
                 workoutId,
                 ...(workout ? { workout } : {}),
                 pickedLocation: chosenLocation,
-                ...(draftTitle !== undefined ? { draftTitle } : {}),
-                ...(draftSchedule !== undefined ? { draftSchedule } : {}),
-                ...(draftFocus !== undefined ? { draftFocus } : {}),
-                ...(draftLocationName !== undefined ? { draftLocationName } : {}),
+                ...draftParams,
             };
 
             navigation.setParams(RESET_PICK_PARAMS);

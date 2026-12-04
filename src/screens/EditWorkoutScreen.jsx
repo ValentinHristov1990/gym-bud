@@ -15,6 +15,7 @@ import { useKeyboardHeight } from "../hooks/useKeyboardHeight";
 import { updateWorkout } from "../lib/workouts";
 import { COLORS } from "../theme/theme";
 import { confirmDuplicateWorkoutName } from "../utils/confirmDuplicateWorkoutName";
+import { buildDraftParams } from "../utils/workoutDraftParams";
 import {
     normalizeLocation,
     validateWorkoutFields,
@@ -206,10 +207,12 @@ export default function EditWorkoutScreen({ navigation, route }) {
                         workout: workoutData,
                         returnParent: "WorkoutsTab",
                         targetWorkoutScreen: "EditWorkout",
-                        draftTitle: title,
-                        draftSchedule: schedule,
-                        draftFocus: focus,
-                        draftLocationName: location?.name ?? "",
+                        ...buildDraftParams({
+                            draftTitle: title,
+                            draftSchedule: schedule,
+                            draftFocus: focus,
+                            draftLocationName: location?.name ?? "",
+                        }),
                         initialLocation: location,
                     })
                 }

@@ -15,6 +15,7 @@ import { useKeyboardHeight } from "../hooks/useKeyboardHeight";
 import { createWorkout } from "../lib/workouts";
 import { COLORS } from "../theme/theme";
 import { confirmDuplicateWorkoutName } from "../utils/confirmDuplicateWorkoutName";
+import { buildDraftParams } from "../utils/workoutDraftParams";
 import {
     normalizeLocation,
     validateWorkoutFields,
@@ -180,10 +181,12 @@ export default function CreateWorkoutScreen({ navigation, route }) {
                 onPressPick={() =>
                     navigation.navigate("MapTab", {
                         mode: "pickForCreate",
-                        draftTitle: title,
-                        draftSchedule: schedule,
-                        draftFocus: focus,
-                        draftLocationName: location?.name ?? "",
+                        ...buildDraftParams({
+                            draftTitle: title,
+                            draftSchedule: schedule,
+                            draftFocus: focus,
+                            draftLocationName: location?.name ?? "",
+                        }),
                         initialLocation: location,
                     })
                 }
@@ -258,4 +261,4 @@ const styles = StyleSheet.create({
         fontSize: 15,
         fontWeight: "600",
     },
-})
+});
